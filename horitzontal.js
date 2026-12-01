@@ -142,6 +142,12 @@
     next.classList.toggle('is-on', show);
     if (nxt) nextName.textContent = t(label(nxt));
     if (!gliding) panels.forEach((q, k) => q.classList.toggle('h-away', k !== i));
+    // Icona activa de la barra: la del panell que es veu (els observadors de app.js s'equivocaven amb la vora del panell següent)
+    document.querySelectorAll('#desktopNav a').forEach(a => {
+      const on = a.getAttribute('href') === '#' + p.id;
+      a.classList.toggle('active', on);
+      if (on) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+    });
   }
   const onScroll = () => {
     window.dispatchEvent(new Event('scroll'));

@@ -32,6 +32,7 @@
     const sectionsForNav = sectionLinks.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
     if ('IntersectionObserver' in window && sectionsForNav.length) {
       const activeObserver = new IntersectionObserver(entries => {
+        if (document.documentElement.classList.contains('layout-h')) return;   // a la vista horitzontal ho marca horitzontal.js
         entries.forEach(entry => {
           if (!entry.isIntersecting) return;
           sectionLinks.forEach(link => {
@@ -513,7 +514,7 @@
         { q: 'Quin llevat s’utilitza en les cerveses lager?', a: ['Saccharomyces cerevisiae', 'Saccharomyces pastorianus', 'Lactobacillus'], c: 1, e: 'El Saccharomyces pastorianus fermenta a baixa temperatura (8–14 °C) i dona cerveses lager de sabor net.' },
         { q: 'Què era el gruit?', a: ['Una barreja d’herbes per donar gust a la cervesa', 'Un tipus de llevat', 'Un recipient per fermentar'], c: 0, e: 'Abans del llúpol, la cervesa es condimentava amb gruit, una barreja d’herbes com el romaní, la murta o el ginebre.' },
         { q: 'Entre quines temperatures se sol fer la maceració?', a: ['Entre 20 i 30 °C', 'Entre 62 i 72 °C', 'Entre 95 i 100 °C'], c: 1, e: 'Entre 62 i 72 °C, els enzims de la malta transformen el midó en sucres fermentables.' },
-        { q: 'Què passa amb els alfa-àcids del llúpol durant la cocció?', a: ['Es transformen en isoalfaàcids, que donen amargor', 'Es converteixen en alcohol', 'Desapareixen sense deixar rastre'], c: 0, e: 'En escalfar-se, els alfa-àcids s’isomeritzen i es tornen solubles: són els responsables de l’amargor.' },
+        { q: 'Què passa amb els alfa-àcids del llúpol durant la cocció?', a: ['Es transformen en iso-alfa-àcids, que donen amargor', 'Es converteixen en alcohol', 'Desapareixen sense deixar rastre'], c: 0, e: 'En escalfar-se, els alfa-àcids s’isomeritzen i es tornen solubles: són els responsables de l’amargor.' },
         { q: 'Quins ingredients permetia la llei bavaresa de 1516?', a: ['Aigua, ordi i llúpol', 'Aigua, blat i mel', 'Ordi, sucre i llevat'], c: 0, e: 'La llei només permetia aigua, ordi i llúpol; el paper del llevat encara no es coneixia.' },
         { q: 'Quina part de la cervesa és aigua, aproximadament?', a: ['Entre el 50 i el 60 %', 'Entre el 90 i el 95 %', 'Menys del 30 %'], c: 1, e: 'L’aigua és l’ingredient més abundant: representa aproximadament entre el 90 i el 95 % de la cervesa.' },
         { q: 'Per què baixa la densitat durant la fermentació?', a: ['Perquè el llevat transforma els sucres en alcohol i CO₂', 'Perquè s’hi afegeix aigua', 'Perquè augmenta la temperatura'], c: 0, e: 'Els sucres dissolts fan el most dens; quan es converteixen en alcohol i CO₂, la densitat baixa.' },
@@ -1422,6 +1423,7 @@
     const navLinks = [...document.querySelectorAll('#desktopNav a')];
     if ('IntersectionObserver' in window) {
       const sectionObserver = new IntersectionObserver(entries => {
+        if (document.documentElement.classList.contains('layout-h')) return;
         entries.forEach(entry => {
           if (entry.isIntersecting) {
             navLinks.forEach(link => link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`));
@@ -1706,7 +1708,9 @@
     })();
 
     // ===== Malt et fa de guia per la web =====
+    // Desactivat: els avisos flotants tapaven el contingut. Malt ja surt a l'entrada i al concurs.
     (() => {
+      return;
       const lines = {
         historia: 'Comencem pel principi: fa milers d’anys que fem cervesa!',
         ingredients: 'Només quatre ingredients… però cadascun hi fa una feina diferent.',
@@ -1740,6 +1744,9 @@
         tip.hidden = false;
         requestAnimationFrame(() => tip.classList.add('is-in'));
         timer = setTimeout(hide, 6500);
+        // Només saluda una vegada: la primera visita
+        io.disconnect();
+        try { localStorage.setItem('cervesa-malt-guia', 'off'); } catch (e) {}
       }
       tip.querySelector('.malt-tip-close').addEventListener('click', hide);
       tip.querySelector('.malt-tip-mute').addEventListener('click', () => {
@@ -1967,7 +1974,7 @@
         const FACES = [
           ['malt-sorpres.webp?v=1', "Oh! M'has agafat desprevingut!"],
           ['malt-preocupat.webp?v=1', 'Ai, ai… no em pressionis, que vesso la cervesa!'],
-          ['malt-xulo.webp?v=1', 'Ja ho saps: sóc el millor presentador.']
+          ['malt-xulo.webp?v=1', 'Ja ho saps: soc el millor presentador.']
         ];
         FACES.forEach(([src]) => { const im = new Image(); im.src = src; });
         let last = -1, backTimer = 0;
@@ -2017,7 +2024,7 @@
         'science_interest': "Gràcies! Intentaré que t'interessi encara més."
       };
       const STEP_LINES = {
-        1: "Hola! Sóc en Malt. Abans de començar, t'acompanyo en tres passos ràpids.",
+        1: "Hola! Soc en Malt. Abans de començar, t'acompanyo en tres passos ràpids.",
         2: 'Ara una mica de joc: què en saps, de cervesa?',
         3: 'Última parada: tria per on vols començar.'
       };
@@ -2138,4 +2145,51 @@
         if (event.key === 'Enter' && event.target.matches('input[type="radio"], input[type="checkbox"]')) { event.preventDefault(); complete(); }
       });
       document.getElementById('onboardingSkip')?.addEventListener('click', () => finish(null, null));
+    })();
+
+    // ===== Gràfic de l'experiment: les barres creixen en aparèixer =====
+    (() => {
+      const chart = document.querySelector('.tr-chart');
+      if (!chart || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      chart.classList.add('will-animate');
+      const io = new IntersectionObserver(entries => entries.forEach(e => {
+        if (e.isIntersecting) { chart.classList.add('is-in'); io.disconnect(); }
+      }), { threshold: .4 });
+      io.observe(chart);
+    })();
+
+    // ===== Moll més net: comptador dins la barra, ajustos agrupats i barra que s'amaga en llegir =====
+    (() => {
+      const bar = document.querySelector('.topbar');
+      const actions = document.querySelector('.nav-actions');
+      const journey = document.getElementById('journey');
+      const gear = document.getElementById('settingsBtn');
+      if (!bar || !actions) return;
+      if (journey) { actions.insertBefore(journey, actions.firstChild); journey.classList.add('in-dock'); }
+      const openMenus = () => [document.getElementById('langMenu'), document.getElementById('soundPanel')].some(m => m && !m.hidden);
+      if (gear) {
+        const setOpen = open => { actions.classList.toggle('is-open', open); gear.setAttribute('aria-expanded', String(open)); };
+        gear.addEventListener('click', e => { e.stopPropagation(); setOpen(!actions.classList.contains('is-open')); });
+        document.addEventListener('click', e => {
+          if (!actions.classList.contains('is-open')) return;
+          if (actions.contains(e.target) || e.target.closest('#langMenu, #soundPanel')) return;
+          if (openMenus()) return;
+          setOpen(false);
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && actions.classList.contains('is-open') && !openMenus()) { setOpen(false); gear.focus(); } });
+      }
+      // La barra desapareix després de 2 s sense moure's i torna quan llisques
+      const root = document.documentElement;
+      const mobile = window.matchMedia('(max-width: 700px)');
+      const active = () => root.classList.contains('layout-h') || mobile.matches;   // a la barra lateral (tauleta) no cal
+      const IDLE = 2000;
+      let idle = 0;
+      const busy = () => actions.classList.contains('is-open') || openMenus() || bar.matches(':focus-within') || bar.matches(':hover') || document.body.classList.contains('onboarding-active');
+      const hide = () => { if (!active()) return; if (busy()) { arm(); return; } bar.classList.add('dock-away'); };
+      const arm = () => { clearTimeout(idle); idle = setTimeout(hide, IDLE); };
+      const show = () => { bar.classList.remove('dock-away'); arm(); };
+      ['scroll', 'wheel', 'touchmove'].forEach(type => document.addEventListener(type, () => { if (active()) show(); }, { capture: true, passive: true }));
+      document.addEventListener('keydown', e => { if (e.key === 'Tab' && active()) show(); });
+      bar.addEventListener('mouseleave', arm);
+      arm();
     })();

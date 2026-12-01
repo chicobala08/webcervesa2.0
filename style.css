@@ -2668,6 +2668,39 @@
     .tr-qr figcaption { font-weight: 800; color: #26354a; text-align: center; }
     .tr-present { justify-self: start; }
 
+
+    /* ===== Ciència: mapa del procés ===== */
+    .ferment-map { list-style: none; margin: 6px 0 40px; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; }
+    .ferment-map li { position: relative; }
+    .ferment-map li:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 50%; transform: translateY(-50%); font-weight: 900; font-size: 1.3rem; color: #8f4f26; }
+    .ferment-map a { position: relative; height: 100%; display: grid; justify-items: center; align-content: start; text-align: center; gap: 6px; padding: 18px 12px 16px; background: #fffefa; border: 2px solid #26354a; border-radius: 20px; box-shadow: 3px 4px 0 rgba(38, 53, 74, .12); color: #26354a; transition: transform 160ms cubic-bezier(.23, 1, .32, 1), box-shadow 160ms ease; }
+    .ferment-map a:active { transform: scale(.97); }
+    @media (hover: hover) and (pointer: fine) { .ferment-map a:hover { transform: translateY(-3px); box-shadow: 4px 7px 0 rgba(38, 53, 74, .14); } }
+    .ferment-map svg { width: 66px; height: 66px; display: block; }
+    .fm-num { position: absolute; top: 10px; left: 12px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #edbf56; border: 2px solid #26354a; font-weight: 900; font-size: .85rem; line-height: 1; }
+    .ferment-map strong { font-family: var(--heading-font); font-weight: 400; font-size: 1.2rem; line-height: 1.1; }
+    .ferment-map small { font-size: .9375rem; font-weight: 700; color: #52665f; line-height: 1.35; }
+    @media (max-width: 760px) {
+      .ferment-map { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .ferment-map li::after { display: none; }
+    }
+
+    /* ===== Sobre el treball: gràfic de l'experiment ===== */
+    .tr-chart-fig { margin: 4px 0 0; max-width: 560px; }
+    .tr-chart-cap { font-weight: 800; color: #52665f; font-size: .9375rem; margin-bottom: 8px; }
+    .tr-chart { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: end; height: 210px; padding: 0 8px; border-bottom: 2px solid #26354a; }
+    .tr-bar { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+    .tr-bar-val { font-weight: 900; color: #26354a; font-variant-numeric: tabular-nums; font-size: .95rem; margin-bottom: 6px; white-space: nowrap; }
+    .tr-bar-fill { width: min(64px, 80%); height: calc((100% - 30px) * var(--v) / 100); min-height: 3px; background: linear-gradient(180deg, #f6d77e, #e0a73a); border: 2px solid #26354a; border-bottom: 0; border-radius: 10px 10px 0 0; box-shadow: inset 0 7px 0 #fff8e9; transform-origin: 50% 100%; }
+    .tr-bar.is-hot .tr-bar-fill { background: linear-gradient(180deg, #f2a35e, #c8612b); }
+    .tr-chart.will-animate .tr-bar-fill { transform: scaleY(0); }
+    .tr-chart.will-animate.is-in .tr-bar-fill { transform: none; transition: transform 900ms cubic-bezier(.34, 1.36, .64, 1); transition-delay: calc(var(--i) * 120ms); }
+    .tr-chart-x { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding: 8px 8px 0; text-align: center; color: #26354a; }
+    .tr-chart-x span { display: grid; line-height: 1.25; }
+    .tr-chart-x strong { font-weight: 900; }
+    .tr-chart-x small { color: #52665f; font-weight: 700; font-size: .875rem; }
+    .tr-chart-note { margin: 16px 0 0; padding: 12px 14px; border-radius: 14px; background: #fff3cf; color: #26354a; line-height: 1.55; max-width: 62ch; }
+
     /* ===== Concurs: nivell ===== */
     .quiz-level { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; font-weight: 800; color: #52665f; font-size: .9375rem; }
     .quiz-level span { margin-right: 6px; }
@@ -3213,3 +3246,62 @@ button, [role="button"], .chip, .ob-chip, .glossary-filter, .quiz-level-btn, .si
 .sound-row input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: 2px solid #26354a; border-radius: 50%; background: #fffdf7; }
 .sound-row input[type="range"]:focus-visible { outline: 3px solid #e9b45b; outline-offset: 2px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .sound-panel { transition: opacity 120ms ease; transform: none; } }
+
+/* ===== Moll més net ===== */
+/* El comptador de panells (02 / 10) repetia el que ja marca la barra */
+.h-meter { display: none !important; }
+/* Comptador d'exploració dins la barra */
+.nav-actions > .journey { order: -2; }
+.nav-actions > .settings-btn { order: 10; }
+.nav-actions > .menu-btn { order: 11; }
+.journey.in-dock { position: static; inset: auto; z-index: auto; height: 46px; padding: 4px 10px 4px 7px; gap: 5px; border-radius: 14px; box-shadow: none; border-width: 2px; }
+.journey.in-dock svg { width: 18px; height: 24px; }
+.journey.in-dock .journey-label { display: none; }
+.journey.in-dock .journey-count { font-size: .9rem; }
+.journey.in-dock.is-tucked { transform: none; opacity: 1; }
+/* Ajustos agrupats: idioma, so i mida del text surten en prémer la roda */
+.nav-actions:not(.is-open) > #langBtn, .nav-actions:not(.is-open) > #musicBtn, .nav-actions:not(.is-open) > #textSizeBtn { display: none; }
+.settings-btn { display: grid; place-items: center; color: #26354a; }
+.settings-btn svg { transition: transform 300ms cubic-bezier(.23, 1, .32, 1); }
+.nav-actions.is-open > .settings-btn { background: #26354a; color: #fffefa; }
+.nav-actions.is-open > .settings-btn svg { transform: rotate(60deg); }
+.nav-actions.is-open > #langBtn, .nav-actions.is-open > #musicBtn, .nav-actions.is-open > #textSizeBtn { animation: dockPop 220ms cubic-bezier(.23, 1, .32, 1) both; }
+@keyframes dockPop { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+/* La barra s'amaga mentre baixes llegint i torna quan puges o pares */
+.topbar { transition: transform 280ms cubic-bezier(.23, 1, .32, 1), opacity 200ms ease; }
+html.layout-h .topbar.dock-away { transform: translateY(calc(100% + 28px)); opacity: 0; pointer-events: none; }
+@media (max-width: 700px) { .topbar.dock-away { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .topbar, .settings-btn svg { transition: none; } .nav-actions.is-open > * { animation: none !important; } }
+@media (max-width: 700px) { .nav-actions.is-open > .journey { display: none; } }
+/* Barra lateral (tauleta i finestres mitjanes): els ajustos surten cap a l'esquerra de la roda */
+@media (min-width: 701px) and (max-width: 1023px) {
+  .nav-actions { position: relative; }
+  .nav-actions.is-open > #langBtn, .nav-actions.is-open > #musicBtn, .nav-actions.is-open > #textSizeBtn { position: absolute; bottom: 0; box-shadow: 2px 3px 0 rgba(38,53,74,.15); border: 2px solid #26354a; }
+  .nav-actions.is-open > #textSizeBtn { right: calc(100% + 12px); }
+  .nav-actions.is-open > #musicBtn { right: calc(100% + 66px); }
+  .nav-actions.is-open > #langBtn { right: calc(100% + 120px); }
+}
+
+/* ===== Mòbil: barra flotant que hi cap sencera ===== */
+@media (max-width: 700px) {
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  .topbar {
+    inset: auto 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px; width: auto; height: 58px; padding-bottom: 0;
+    border: 2px solid rgba(38,53,74,.18); border-radius: 20px; background: rgba(255,253,247,.97);
+    box-shadow: 0 10px 26px rgba(38,53,74,.18), 0 2px 0 rgba(38,53,74,.06);
+  }
+  .topbar.dock-away { transform: translateY(calc(100% + 16px + env(safe-area-inset-bottom, 0px))); opacity: 0; pointer-events: none; }
+  .nav { padding: 6px 7px; gap: 4px; }
+  .navlinks { flex: 1 1 auto; overflow: visible; mask-image: none; -webkit-mask-image: none; padding: 0; gap: 4px; justify-content: space-between; scroll-snap-type: none; }
+  .navlinks a { flex: 1 1 0; width: auto; min-width: 0; max-width: 42px; height: 42px; border-radius: 12px 12px 12px 4px; font-size: 1.1rem; box-shadow: 1px 2px 0 rgba(38,53,74,.09); }
+  .navlinks a.active { transform: translateY(-4px) rotate(-2deg); box-shadow: 0 4px 0 rgba(38,53,74,.18); }
+  .nav-actions { position: static; gap: 4px; }
+  .nav-actions > .settings-btn { width: 42px; height: 42px; border-radius: 12px; flex: 0 0 42px; }
+  /* El comptador i els ajustos surten en una fila damunt la barra */
+  .nav-actions > .journey.in-dock { display: none; }
+  .nav-actions.is-open > .journey.in-dock { display: flex; position: absolute; left: 6px; bottom: calc(100% + 10px); background: #fffdf7; box-shadow: 2px 3px 0 rgba(38,53,74,.15); }
+  .nav-actions.is-open > #langBtn, .nav-actions.is-open > #musicBtn, .nav-actions.is-open > #textSizeBtn { position: absolute; bottom: calc(100% + 10px); width: 46px; height: 46px; border: 2px solid #26354a; box-shadow: 2px 3px 0 rgba(38,53,74,.15); }
+  .nav-actions.is-open > #textSizeBtn { right: 6px; }
+  .nav-actions.is-open > #musicBtn { right: 58px; }
+  .nav-actions.is-open > #langBtn { right: 110px; }
+}

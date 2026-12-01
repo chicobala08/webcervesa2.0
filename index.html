@@ -19,7 +19,7 @@
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <noscript><style>.reveal, .ingredient-icon { opacity: 1 !important; translate: none !important; scale: 1 !important; }.beer-onboarding{display:none!important}body.onboarding-active{overflow:auto!important}</style></noscript>
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=16">
   <link rel="stylesheet" href="horitzontal.css?v=2" media="(min-width: 1024px)">
   <script>try{if(matchMedia('(min-width: 1024px)').matches)document.documentElement.classList.add('layout-h');localStorage.removeItem('cervesa-layout')}catch(e){}</script>
 </head>
@@ -114,7 +114,7 @@
             <button class="ob-malt-hit" id="onboardingMaltPoke" type="button" aria-label="Fes reaccionar en Malt"></button>
             <span class="ob-click-hint" id="onboardingClickHint" aria-hidden="true">Clica'm!</span>
           </div>
-          <div class="ob-bubble" role="status"><span class="ob-bubble-name">MALT, EL TEU GUIA</span><span class="ob-bubble-text" id="onboardingMaltSays">Hola! Sóc en Malt. Abans de començar, t'acompanyo en tres passos ràpids.</span></div>
+          <div class="ob-bubble" role="status"><span class="ob-bubble-name">MALT, EL TEU GUIA</span><span class="ob-bubble-text" id="onboardingMaltSays">Hola! Soc en Malt. Abans de començar, t'acompanyo en tres passos ràpids.</span></div>
         </div>
         <div class="ob-content">
           <div class="ob-steps ob-rise" style="--i:0" aria-hidden="true"><span class="ob-steps-label" id="onboardingStepLabel">Pas 1 de 3</span><span class="ob-steps-bar"><span class="ob-steps-fill" id="onboardingStepFill"></span></span></div>
@@ -307,6 +307,7 @@
       <div class="nav-actions">
         <button class="icon-btn music-btn" id="musicBtn" type="button" aria-pressed="false" aria-label="Opcions de so" title="Opcions de so"><span class="music-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
         <button class="icon-btn" id="textSizeBtn" type="button" aria-label="Augmentar la mida del text" title="Augmentar la mida del text">A+</button>
+        <button class="icon-btn settings-btn" id="settingsBtn" type="button" aria-expanded="false" aria-label="Ajustos: idioma, so i mida del text" title="Ajustos"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></svg></button>
         <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Obrir el menú">☰</button>
       </div>
     </div>
@@ -468,14 +469,16 @@
       <div class="wrap">
         <div class="section-head"><div><div class="section-number">Química i biologia</div><h2>La ciència de la fermentació</h2><p class="section-intro">La <strong>fermentació</strong> és el procés en què el llevat transforma els sucres en <strong>alcohol i diòxid de carboni</strong>. Aquí la segueixes en quatre passos, del gra a la cervesa.</p></div></div>
 
+        <ol class="ferment-map" aria-label="Del gra a la cervesa en quatre passos"><li><a href="#pas-sucre"><span class="fm-num" aria-hidden="true">1</span><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#26354a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M32 42v14" fill="none"/><path d="M22 34c-8 1-12 7-12 13 7 0 12-4 14-10" fill="#e9c46a"/><path d="M42 34c8 1 12 7 12 13-7 0-12-4-14-10" fill="#e9c46a"/><path d="M32 6c9 8 9 28 0 36-9-8-9-28 0-36z" fill="#f6d77e"/><path d="M32 13v22" fill="none"/></g></svg><strong>La malta</strong><small>El midó es trenca en sucres</small></a></li><li><a href="#pas-llevat"><span class="fm-num" aria-hidden="true">2</span><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#26354a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><circle cx="27" cy="37" r="17" fill="#f4e3c1"/><circle cx="47" cy="19" r="9" fill="#f4e3c1"/><circle cx="24" cy="35" r="5" fill="#c98b3a"/><path d="M37 26l4-3" fill="none"/></g></svg><strong>El llevat</strong><small>Es menja el sucre</small></a></li><li><a href="#laboratori"><span class="fm-num" aria-hidden="true">3</span><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#26354a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M12 42L28 30L44 40L54 26" fill="none"/><circle cx="12" cy="42" r="6" fill="#fffefa"/><circle cx="28" cy="30" r="8" fill="#26354a"/><circle cx="44" cy="40" r="8" fill="#26354a"/><circle cx="54" cy="26" r="7" fill="#e06a4f"/><circle cx="28" cy="14" r="5" fill="#fffefa"/><path d="M28 19v3" fill="none"/></g></svg><strong>Les molècules</strong><small>En surten etanol i CO₂</small></a></li><li><a href="#pas-mesura"><span class="fm-num" aria-hidden="true">4</span><svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="#26354a" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M16 12h32l-3 42a4 4 0 0 1-4 4H23a4 4 0 0 1-4-4z" fill="#fffefa"/><path d="M18 28h28l-2 26a3 3 0 0 1-3 3H23a3 3 0 0 1-3-3z" fill="#f6d77e" stroke="none"/><path d="M18 28h28" fill="none"/><path d="M32 4v26" fill="none"/><ellipse cx="32" cy="39" rx="5.5" ry="9" fill="#fffefa"/><path d="M28 10h4M28 16h4M28 22h4" fill="none"/></g></svg><strong>La densitat</strong><small>Baixa i ho delata</small></a></li></ol>
+
         <div class="ferment-steps">
           <article class="ferment-step" id="pas-sucre" aria-labelledby="stepSugarTitle">
-            <header class="step-label"><span class="step-num" aria-hidden="true">1</span><h3 id="stepSugarTitle">El malt dóna el sucre</h3></header>
+            <header class="step-label"><span class="step-num" aria-hidden="true">1</span><h3 id="stepSugarTitle">La malta dona el sucre</h3></header>
             <div class="step-body">
-              <p class="step-lead">En la <strong>maceració</strong>, el gra maltejat es barreja amb aigua calenta. Els enzims del malt (les <strong>amilases</strong>) tallen el midó, una cadena llarga de glucoses, en sucres més petits com la <strong>maltosa</strong> i la <strong>glucosa</strong>. Aquests sucres queden dissolts al most i són l'aliment del llevat.</p>
+              <p class="step-lead">En la <strong>maceració</strong>, el gra maltejat es barreja amb aigua calenta. Els enzims de la malta (les <strong>amilases</strong>) tallen el midó, una cadena llarga de glucoses, en sucres més petits com la <strong>maltosa</strong> i la <strong>glucosa</strong>. Aquests sucres queden dissolts al most i són l'aliment del llevat.</p>
               <svg class="step-illustration" viewBox="0 0 640 170" role="img" aria-labelledby="starchTitle starchDesc">
               <title id="starchTitle">Del midó als sucres</title>
-              <desc id="starchDesc">A l'esquerra, el midó és una cadena llarga d'anells de glucosa. Els enzims del malt la tallen. A la dreta queden trossos petits: maltosa (dues glucoses) i glucosa (una).</desc>
+              <desc id="starchDesc">A l'esquerra, el midó és una cadena llarga d'anells de glucosa. Els enzims de la malta la tallen. A la dreta queden trossos petits: maltosa (dues glucoses) i glucosa (una).</desc>
               <g fill="#f6d77e" stroke="#26354a" stroke-width="3" stroke-linejoin="round">
                 <path d="M16 58l14-8 14 8v16l-14 8-14-8z"/><path d="M58 58l14-8 14 8v16l-14 8-14-8z"/><path d="M100 58l14-8 14 8v16l-14 8-14-8z"/>
                 <path d="M142 58l14-8 14 8v16l-14 8-14-8z"/><path d="M184 58l14-8 14 8v16l-14 8-14-8z"/><path d="M226 58l14-8 14 8v16l-14 8-14-8z"/>
@@ -484,7 +487,7 @@
               <text x="135" y="118" text-anchor="middle" font-size="18" font-weight="800" fill="#26354a">Midó</text>
               <text x="135" y="140" text-anchor="middle" font-size="14" font-weight="700" fill="#52665f">una cadena llarga de glucoses</text>
               <path d="M290 66h70m-14-13 14 13-14 13" fill="none" stroke="#26354a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-              <text x="325" y="104" text-anchor="middle" font-size="14" font-weight="800" fill="#52665f">enzims del malt</text>
+              <text x="325" y="104" text-anchor="middle" font-size="14" font-weight="800" fill="#52665f">enzims de la malta</text>
               <g fill="#f6d77e" stroke="#26354a" stroke-width="3" stroke-linejoin="round">
                 <path d="M398 58l14-8 14 8v16l-14 8-14-8z"/><path d="M440 58l14-8 14 8v16l-14 8-14-8z"/>
                 <path d="M548 58l14-8 14 8v16l-14 8-14-8z"/>
@@ -1109,7 +1112,7 @@
           <div class="research-hero-copy">
             <span class="research-eyebrow">BIBLIOTECA D'INVESTIGACIÓ</span>
             <h2>Per continuar investigant</h2>
-            <p>El recorregut no s'acaba aquí. Consulta aquestes <strong>fonts de divulgació i institucions de recerca</strong> per ampliar els temes que més t'interessin i contrastar la informació.</p><p class="research-updated">Contingut revisat el 4 de novembre de 2026.</p>
+            <p>El recorregut no s'acaba aquí. Consulta aquestes <strong>fonts de divulgació i institucions de recerca</strong> per ampliar els temes que més t'interessin i contrastar la informació.</p><p class="research-updated">Contingut revisat el 27 de novembre de 2026.</p>
             <div class="research-facts"><span>📚 3 fonts seleccionades</span></div>
           </div>
           <div class="research-hero-art" aria-hidden="true">
@@ -1186,6 +1189,13 @@
               <li><strong>Part pràctica.</strong> Un experiment per estudiar com afecta la temperatura a la velocitat de fermentació del llevat, mesurant amb globus el CO₂ que es produeix, i comparar els resultats amb la teoria.</li>
               <li><strong>Aquesta web.</strong> Una aplicació interactiva per entendre millor alguns dels conceptes treballats.</li>
             </ol>
+            <h3>Resultat de l'experiment</h3>
+            <figure class="tr-chart-fig">
+              <figcaption class="tr-chart-cap">Gas recollit pels globus en una hora</figcaption>
+              <div class="tr-chart" role="img" aria-label="Gràfic: en una hora, 0 mL a 5 °C, uns 12 mL a 20 °C, uns 52 mL a 35 °C i uns 280 mL a 55 °C"><div class="tr-bar" style="--v:0.0;--i:0"><span class="tr-bar-val">0 mL</span><span class="tr-bar-fill"></span></div><div class="tr-bar" style="--v:4.3;--i:1"><span class="tr-bar-val">12 mL</span><span class="tr-bar-fill"></span></div><div class="tr-bar" style="--v:18.6;--i:2"><span class="tr-bar-val">52 mL</span><span class="tr-bar-fill"></span></div><div class="tr-bar is-hot" style="--v:100.0;--i:3"><span class="tr-bar-val">280 mL</span><span class="tr-bar-fill"></span></div></div>
+              <div class="tr-chart-x" aria-hidden="true"><span><strong>5 °C</strong><small>Freda</small></span><span><strong>20 °C</strong><small>Ambient</small></span><span><strong>35 °C</strong><small>Tèbia</small></span><span><strong>55 °C</strong><small>Calenta</small></span></div>
+            </figure>
+            <p class="tr-chart-note"><strong>Com més calor, més gas.</strong> La sorpresa va ser l'ampolla a 55 °C: esperava que el llevat s'aturés, però va ser la que va inflar més el globus.</p>
             <h3>Estructura del treball</h3>
             <ol class="tr-index">
               <li>Introducció</li>
@@ -1193,13 +1203,15 @@
               <li>Química de l'elaboració de la cervesa<ul><li>Matèries primeres</li><li>Mòlta i maceració</li><li>Cocció del most</li><li>Fermentació alcohòlica</li><li>Paràmetres del procés</li><li>Control de qualitat i problemes comuns</li></ul></li>
               <li>Part pràctica<ul><li>Experiment: efecte de la temperatura en la fermentació</li><li>Desenvolupament de l'aplicació web</li></ul></li>
               <li>Conclusions</li>
+              <li>Bibliografia i webgrafia</li>
+              <li>Annexos</li>
             </ol>
           </div>
           <aside class="tr-side">
             <dl class="tr-meta">
               <div><dt>Autor</dt><dd>Àlex López</dd></div>
               <div><dt>Centre</dt><dd>Institut Montjuïc</dd></div>
-              <div><dt>Curs</dt><dd>2n de Batxillerat, 2025-2026</dd></div>
+              <div><dt>Curs</dt><dd>2n de Batxillerat, 2026-2027</dd></div>
               <div><dt>Professorat</dt><dd>Santiago Avila i Ana Peña</dd></div>
             </dl>
             <figure class="tr-qr">
@@ -1239,9 +1251,9 @@
     <svg viewBox="0 0 40 52" aria-hidden="true"><defs><clipPath id="jgClip"><path d="M8 7h23l-3 38a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z"/></clipPath></defs><g clip-path="url(#jgClip)"><rect x="0" y="0" width="40" height="52" fill="#f1d9a0"/><rect class="jl" x="0" y="0" width="40" height="52" fill="#edbf56"/></g><path d="M8 7h23l-3 38a3 3 0 0 1-3 3H14a3 3 0 0 1-3-3z" fill="none" stroke="#26354a" stroke-width="3" stroke-linejoin="round"/><path d="M30 15h3a4.5 4.5 0 0 1 0 12h-4" fill="none" stroke="#26354a" stroke-width="3" stroke-linecap="round"/></svg>
     <span class="journey-text"><span class="journey-count" id="journeyCount">0/0</span><span class="journey-label">explorat</span></span>
   </div>
-<script src="app.js?v=25"></script>
-  <script src="i18n.js?v=22"></script>
-  <script src="horitzontal.js?v=3"></script>
+<script src="app.js?v=31"></script>
+  <script src="i18n.js?v=25"></script>
+  <script src="horitzontal.js?v=4"></script>
   <script src="musica.js?v=3"></script>
 </body>
 </html>
