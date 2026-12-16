@@ -33,4 +33,5 @@ create policy "La web pot afegir respostes"
   with check (true);
 
 revoke all on public.intro_responses from anon, authenticated;
+grant usage on schema public to anon;
 grant insert on public.intro_responses to anon;
