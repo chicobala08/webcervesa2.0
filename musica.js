@@ -1,5 +1,6 @@
-// ===== Música de fons: tema original de "menú de videojoc tranquil" (bossa amb swing), fet en directe amb Web Audio =====
-// No fa servir cap cançó existent. Comença amb el primer gest de l'usuari i es controla des del panell de so (botó ♪).
+// ===== Música de fons: el tema principal de Balatro (LouisF), reproduït des del vídeo oficial de YouTube =====
+// L'àudio no s'allotja a la web: sona dins el reproductor oficial, que es veu al panell de so (botó ♪).
+// Si YouTube no es pot carregar, torna el tema original fet amb Web Audio. El tema del concurs continua sent l'original.
 (() => {
   const KEY = 'cervesa-musica', VOL_KEY = 'cervesa-musica-volum';
   const btn = document.getElementById('musicBtn');
@@ -12,6 +13,76 @@
   } catch (e) {}
 
   let ctx = null, master = null, bus = null, timer = 0, playing = false, noiseBuf = null;
+
+  // ----- Reproductor oficial (YouTube IFrame API) -----
+  const YT_ID = 'OnGQeVTt4KI', YT_START = 0, YT_END = 236;   // «Balatro - Complete Original Soundtrack (Official)»: Main Theme, 0:00-3:56
+  let yt = null, ytReady = false, ytFailed = false, ytWant = false, ytLoading = false, ytVol = 0, ytFadeTimer = 0, ytLoopTimer = 0;
+  const ytBox = document.createElement('div');
+  ytBox.className = 'yt-box';
+  ytBox.style.cssText = 'position:fixed;left:-10000px;top:0;width:216px;height:122px;z-index:241;border-radius:10px;overflow:hidden;pointer-events:none';
+  ytBox.innerHTML = '<div id="ytMusic"></div>';
+  document.body.appendChild(ytBox);
+  const ytTarget = () => Math.round(70 * volume);
+  function ytFadeTo(v, ms, after) {
+    clearInterval(ytFadeTimer);
+    if (!ytReady) return;
+    const from = ytVol, t0 = performance.now();
+    ytFadeTimer = setInterval(() => {
+      const k = Math.min(1, (performance.now() - t0) / ms);
+      ytVol = from + (v - from) * k; yt.setVolume(Math.round(ytVol));
+      if (k >= 1) { clearInterval(ytFadeTimer); after && after(); }
+    }, 40);
+  }
+  function ytFail() {
+    if (ytFailed) return;
+    ytFailed = true; ytWant = false; clearInterval(ytLoopTimer);
+    // torna el tema original si la música havia de sonar
+    if (playing && theme === 'menu' && ctx) {
+      nextBar = ctx.currentTime + .1;
+      master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(target(), ctx.currentTime + 2);
+    }
+    paintNow();
+  }
+  function ytLoad() {
+    if (yt || ytLoading || ytFailed) return;
+    ytLoading = true;
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prev && prev();
+      try {
+        yt = new YT.Player('ytMusic', {
+          width: 216, height: 122, videoId: YT_ID,
+          playerVars: { start: YT_START, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
+          events: {
+            onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; if (ytWant) ytOn(); },
+            onStateChange: e => { if (e.data === 0) { yt.seekTo(YT_START, true); yt.playVideo(); } },
+            onError: ytFail
+          }
+        });
+      } catch (err) { ytFail(); }
+    };
+    const s = document.createElement('script');
+    s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = ytFail;
+    document.head.appendChild(s);
+    setTimeout(() => { if (!ytReady) ytFail(); }, 9000);     // sense connexió o bloquejat: tema original
+  }
+  function ytOn() {
+    if (ytFailed) return;
+    ytWant = true; ytLoad();
+    if (!ytReady) return;
+    yt.playVideo(); ytFadeTo(ytTarget(), 2500);
+    clearInterval(ytLoopTimer);
+    ytLoopTimer = setInterval(() => {          // en bucle només el tema principal (no la resta de la banda sonora)
+      try { if (yt.getCurrentTime() >= YT_END) { yt.seekTo(YT_START, true); } } catch (e) {}
+    }, 250);
+  }
+  function ytOff(ms = 600) {
+    ytWant = false; clearInterval(ytLoopTimer);
+    if (!ytReady) return;
+    ytFadeTo(0, ms, () => { if (!ytWant) yt.pauseVideo(); });
+  }
+  let paintNow = () => {};
   const BPM = 112, BEAT = 60 / BPM, BAR = BEAT * 4, EIGHTH = BEAT / 2, SWING = .62;
   const N = n => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); const s = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); return 12 * (+m[3] + 1) + s; };
   const hz = m => 440 * Math.pow(2, (m - 69) / 12);
@@ -184,7 +255,11 @@
   }
   let theme = 'menu';
   const barLen = () => theme === 'quiz' ? QBAR : BAR;
-  function tick() { while (nextBar < ctx.currentTime + .3) { (theme === 'quiz' ? scheduleQuizBar : scheduleBar)(nextBar); nextBar += barLen(); } }
+  const useSynth = () => theme === 'quiz' || ytFailed;
+  function tick() {
+    if (!useSynth()) { nextBar = ctx.currentTime + .1; return; }
+    while (nextBar < ctx.currentTime + .3) { (theme === 'quiz' ? scheduleQuizBar : scheduleBar)(nextBar); nextBar += barLen(); }
+  }
 
   const target = () => (theme === 'quiz' ? .42 : .5) * volume;
   function setTheme(next) {
@@ -194,9 +269,11 @@
     master.gain.cancelScheduledValues(now);
     master.gain.setValueAtTime(master.gain.value, now);
     master.gain.linearRampToValueAtTime(0, now + .5);
+    if (next === 'quiz') ytOff();
     setTimeout(() => {
       if (!playing) return;
       theme = next; bar = 0;
+      if (!useSynth()) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0, ctx.currentTime); ytOn(); return; }
       // descarta el que ja estava programat de l'altre tema i torna a començar
       nextBar = ctx.currentTime + .05;
       master.gain.cancelScheduledValues(ctx.currentTime);
@@ -218,10 +295,12 @@
     clearInterval(timer); timer = setInterval(tick, 50); tick();
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
-    master.gain.linearRampToValueAtTime(target(), ctx.currentTime + 3);
+    if (useSynth()) master.gain.linearRampToValueAtTime(target(), ctx.currentTime + 3);
+    else { master.gain.setValueAtTime(0, ctx.currentTime); ytOn(); }
     paint();
   }
   function stop() {
+    ytOff();
     if (!ctx || !playing) { playing = false; paint(); return; }
     playing = false;
     master.gain.cancelScheduledValues(ctx.currentTime);
@@ -233,7 +312,8 @@
   function setVolume(v) {
     volume = Math.min(1, Math.max(0, v));
     try { localStorage.setItem(VOL_KEY, String(volume)); } catch (e) {}
-    if (ctx && playing) master.gain.setTargetAtTime(target(), ctx.currentTime, .05);
+    if (ctx && playing && useSynth()) master.gain.setTargetAtTime(target(), ctx.currentTime, .05);
+    if (playing && !useSynth() && ytReady) { clearInterval(ytFadeTimer); ytVol = ytTarget(); yt.setVolume(ytVol); }
   }
 
   // ----- Panell de so: activar/desactivar música i reguladors de volum -----
@@ -243,6 +323,8 @@
   panel.innerHTML = `
     <p class="sound-title">Àudio</p>
     <button class="sound-toggle" id="musicToggle" type="button" aria-pressed="true"><span class="sound-toggle-dot" aria-hidden="true"></span><span class="sound-toggle-text">Desactiva la música</span></button>
+    <div class="yt-slot" style="width:216px;height:122px;margin:0 0 6px;border-radius:10px;background:#26354a"></div>
+    <p class="yt-credit" style="margin:0 0 6px;font-size:.74rem;font-weight:800;line-height:1.3;color:#3f5753">Ara sona: «Main Theme» de <i>Balatro</i> · LouisF</p>
     <label class="sound-row"><span>Música</span><input type="range" id="musicVolume" min="0" max="100" step="1"></label>
     <label class="sound-row"><span>Efectes</span><input type="range" id="fxVolume" min="0" max="100" step="1"></label>`;
   document.body.appendChild(panel);
@@ -268,13 +350,22 @@
     panel.style.top = (above > 10 ? above : r.bottom + 12) + 'px';
     panel.style.transformOrigin = `${r.left + r.width / 2 - left}px ${above > 10 ? '100%' : '0%'}`;
   };
-  const open = () => { panel.hidden = false; place(); requestAnimationFrame(() => panel.classList.add('is-open')); btn.setAttribute('aria-expanded', 'true'); };
-  const close = () => { panel.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); setTimeout(() => { if (!panel.classList.contains('is-open')) panel.hidden = true; }, 160); };
+  // el reproductor oficial es mostra dins el panell quan és obert (amagat fora de pantalla la resta del temps)
+  const slot = panel.querySelector('.yt-slot'), credit = panel.querySelector('.yt-credit');
+  const showPlayer = () => {
+    if (ytFailed) { slot.style.display = 'none'; credit.textContent = 'Ara sona: tema original de la web'; return; }
+    const r = slot.getBoundingClientRect();
+    ytBox.style.left = r.left + 'px'; ytBox.style.top = r.top + 'px';
+  };
+  const hidePlayer = () => { ytBox.style.left = '-10000px'; };
+  paintNow = () => { if (!panel.hidden) showPlayer(); };
+  const open = () => { panel.hidden = false; place(); requestAnimationFrame(() => { panel.classList.add('is-open'); setTimeout(showPlayer, 210); }); btn.setAttribute('aria-expanded', 'true'); };
+  const close = () => { hidePlayer(); panel.classList.remove('is-open'); btn.setAttribute('aria-expanded', 'false'); setTimeout(() => { if (!panel.classList.contains('is-open')) panel.hidden = true; }, 160); };
   btn?.setAttribute('aria-haspopup', 'dialog'); btn?.setAttribute('aria-controls', 'soundPanel'); btn?.setAttribute('aria-expanded', 'false');
   btn?.addEventListener('click', e => { e.stopPropagation(); panel.hidden ? open() : close(); });
   document.addEventListener('click', e => { if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) close(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { close(); btn.focus(); } });
-  window.addEventListener('resize', () => { if (!panel.hidden) place(); });
+  window.addEventListener('resize', () => { if (!panel.hidden) { place(); showPlayer(); } });
 
   function paint() {
     btn?.classList.toggle('is-playing', playing);
@@ -288,6 +379,7 @@
     if (e.target.closest && e.target.closest('#musicBtn, #soundPanel')) return;
     window.removeEventListener('pointerdown', first, true);
     window.removeEventListener('keydown', first, true);
+    ytLoad();
     if (wanted && volume > 0) setTimeout(start, e.target.closest && e.target.closest('#onboardingGlass') ? 1600 : 0);
   };
   window.addEventListener('pointerdown', first, true);
@@ -295,8 +387,8 @@
 
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend();
-    else if (playing) ctx.resume();
+    if (document.hidden) { ctx.suspend(); if (ytReady && !useSynth()) yt.pauseVideo(); }
+    else if (playing) { ctx.resume(); if (!useSynth()) ytOn(); }
   });
   paint();
 })();
