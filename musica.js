@@ -86,6 +86,28 @@
     document.head.appendChild(s);
     setTimeout(() => { if (!ytReady) ytFail(); }, 9000);     // sense connexió o bloquejat: tema original
   }
+  // Anuncis: mentre YouTube posa un anunci, el temps de la cançó no avança (o el vídeo que sona no és el nostre).
+  // Si passa una estona sense que la cançó avanci, saltem a la següent, i així fins que una soni sense anunci.
+  let adLastT = -1, adStuckSince = 0, adSkips = 0;
+  const adReset = () => { adLastT = -1; adStuckSince = performance.now(); };
+  function adCheck() {
+    if (!ytWant || !ytReady || ytFailed) return;
+    let st, t, vid;
+    try { st = yt.getPlayerState(); t = yt.getCurrentTime(); vid = (yt.getVideoData() || {}).video_id; } catch (e) { return; }
+    const now = performance.now();
+    if (st === 0) { adReset(); return; }                        // ha acabat: ja ho porta onStateChange
+    const ours = !vid || vid === TRACKS[cur].id;
+    if (ours && st === 1 && t > adLastT + 0.05 && adLastT >= 0) { // la cançó avança: tot bé
+      adLastT = t; adStuckSince = now; adSkips = 0; return;
+    }
+    if (adLastT < 0 || t > adLastT) adLastT = t;
+    // sonant però sense avançar (anunci) → 3 s; carregant, aturat o un altre vídeo → 7 s
+    const limit = (st === 1 || !ours) ? 3000 : 7000;
+    if (now - adStuckSince > limit) {
+      if (++adSkips > TRACKS.length * 2) { ytFail(); return; }   // si totes tenen anunci, tema original
+      lastSwitch = 0; nextTrack(); adReset();
+    }
+  }
   let lastSwitch = 0;
   function nextTrack() {
     if (!ytReady || ytFailed) return;
@@ -94,7 +116,7 @@
     cur = pickNext();
     const t = TRACKS[cur];
     yt.loadVideoById(t.end ? { videoId: t.id, startSeconds: t.start, endSeconds: t.end } : { videoId: t.id, startSeconds: t.start });
-    paintCredit();
+    paintCredit(); adReset();
     if (ytWant) watchStart();
   }
   // iPhone/iPad: Safari sovint no deixa que el vídeo de YouTube soni si no es toca dins del reproductor.
@@ -119,8 +141,10 @@
     yt.playVideo(); ytFadeTo(ytTarget(), 2500);
     watchStart();
     clearInterval(ytLoopTimer);
+    adReset();
     ytLoopTimer = setInterval(() => {          // quan acaba el tros de la cançó (dins la banda sonora sencera), passa a una altra
       try { const t = TRACKS[cur]; if (t.end && yt.getCurrentTime() >= t.end) nextTrack(); } catch (e) {}
+      adCheck();
     }, 250);
   }
   function ytOff(ms = 600) {
