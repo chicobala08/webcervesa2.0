@@ -8,6 +8,13 @@
   if (!root.classList.contains('layout-h')) return;
   const main = document.getElementById('main-content');
   if (!main) return;
+  // Columna fixa a l'esquerra: marca, comptador de pintes i ajustos (les seccions queden a la dreta)
+  const tools = document.createElement('div');
+  tools.className = 'h-tools';
+  const brand = document.querySelector('.topbar .brand'), acts = document.querySelector('.topbar .nav-actions');
+  if (brand) tools.append(brand);
+  if (acts) tools.append(acts);
+  document.body.append(tools);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const t = s => (window.__t ? window.__t(s) : s);
 

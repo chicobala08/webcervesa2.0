@@ -61,7 +61,7 @@
       master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0, ctx.currentTime);
       master.gain.linearRampToValueAtTime(target(), ctx.currentTime + 2);
     }
-    paintNow();
+    paintNow(); try { paint(); } catch (e) {}
   }
   function ytLoad() {
     if (yt || ytLoading || ytFailed) return;
@@ -88,7 +88,8 @@
   }
   // Anuncis: mentre YouTube posa un anunci, el temps de la cançó no avança (o el vídeo que sona no és el nostre).
   // Si passa una estona sense que la cançó avanci, saltem a la següent, i així fins que una soni sense anunci.
-  let adLastT = -1, adStuckSince = 0, adSkips = 0;
+  let adLastT = -1, adStuckSince = 0, adSkips = 0, curPlayed = false;
+  const history = [];                          // cançons que han sonat, per tornar enrere
   const adReset = () => { adLastT = -1; adStuckSince = performance.now(); };
   function adCheck() {
     if (!ytWant || !ytReady || ytFailed) return;
@@ -98,7 +99,7 @@
     if (st === 0) { adReset(); return; }                        // ha acabat: ja ho porta onStateChange
     const ours = !vid || vid === TRACKS[cur].id;
     if (ours && st === 1 && t > adLastT + 0.05 && adLastT >= 0) { // la cançó avança: tot bé
-      adLastT = t; adStuckSince = now; adSkips = 0; return;
+      adLastT = t; adStuckSince = now; adSkips = 0; curPlayed = true; return;
     }
     if (adLastT < 0 || t > adLastT) adLastT = t;
     // sonant però sense avançar (anunci) → 3 s; carregant, aturat o un altre vídeo → 7 s
@@ -113,7 +114,18 @@
     if (!ytReady || ytFailed) return;
     if (performance.now() - lastSwitch < 1500) return;   // evita saltar dues cançons de cop
     lastSwitch = performance.now();
-    cur = pickNext();
+    if (curPlayed) { history.push(cur); if (history.length > 30) history.shift(); }
+    loadTrack(pickNext());
+  }
+  function prevTrack() {
+    if (!ytReady || ytFailed) return;
+    // si fa més de 4 s que sona, torna a començar la mateixa; si no, la que sonava abans
+    let t0 = 0; try { t0 = yt.getCurrentTime() - TRACKS[cur].start; } catch (e) {}
+    if (t0 > 4 || !history.length) { loadTrack(cur); return; }
+    loadTrack(history.pop());
+  }
+  function loadTrack(i) {
+    cur = i; curPlayed = false; lastSwitch = performance.now();
     const t = TRACKS[cur];
     yt.loadVideoById(t.end ? { videoId: t.id, startSeconds: t.start, endSeconds: t.end } : { videoId: t.id, startSeconds: t.start });
     paintCredit(); adReset();
@@ -332,6 +344,11 @@
     <button class="sound-toggle" id="musicToggle" type="button" aria-pressed="true"><span class="sound-toggle-dot" aria-hidden="true"></span><span class="sound-toggle-text">Desactiva la música</span></button>
     <div class="yt-slot" style="width:216px;height:122px;margin:0 0 6px;border-radius:10px;background:#26354a"></div>
     <p class="yt-credit" style="margin:0 0 6px;font-size:.74rem;font-weight:800;line-height:1.3;color:#3f5753"></p>
+    <div class="yt-controls" role="group" aria-label="Controls de la cançó">
+      <button type="button" class="yt-ctl" id="ytPrev" aria-label="Cançó anterior" title="Cançó anterior"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+      <button type="button" class="yt-ctl yt-ctl-main" id="ytPlay" aria-label="Pausa" title="Pausa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="ic-pause" fill="currentColor" d="M7 5h4v14H7zM13 5h4v14h-4z"/><path class="ic-play" fill="currentColor" d="M8 5v14l11-7z"/></svg></button>
+      <button type="button" class="yt-ctl" id="ytNext" aria-label="Cançó següent" title="Cançó següent"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+    </div>
     <label class="sound-row"><span>Música</span><input type="range" id="musicVolume" min="0" max="100" step="1"></label>
     <label class="sound-row"><span>Efectes</span><input type="range" id="fxVolume" min="0" max="100" step="1"></label>`;
   document.body.appendChild(panel);
@@ -343,6 +360,16 @@
   [musicRange, fxRange].forEach(paintRange);
   musicRange.addEventListener('input', () => { paintRange(musicRange); setVolume(musicRange.value / 100); if (!playing && musicRange.value > 0 && wanted) start(); });
   fxRange.addEventListener('input', () => { paintRange(fxRange); window.__setFxVolume && window.__setFxVolume(fxRange.value / 100); });
+  const ctlPrev = panel.querySelector('#ytPrev'), ctlPlay = panel.querySelector('#ytPlay'), ctlNext = panel.querySelector('#ytNext');
+  const setWanted = on => { wanted = on; try { localStorage.setItem(KEY, on ? 'on' : 'off'); } catch (e) {} };
+  ctlPlay.addEventListener('click', () => { setWanted(!playing); wanted ? start() : stop(); });
+  const skip = fn => () => {
+    if (ytFailed || !ytReady) return;
+    lastSwitch = 0; fn(); adReset();
+    if (!playing) { setWanted(true); start(); }
+  };
+  ctlNext.addEventListener('click', skip(nextTrack));
+  ctlPrev.addEventListener('click', skip(prevTrack));
   toggle.addEventListener('click', () => {
     wanted = !playing;
     try { localStorage.setItem(KEY, wanted ? 'on' : 'off'); } catch (e) {}
@@ -356,6 +383,11 @@
     panel.style.left = left + 'px';
     panel.style.top = (above > 10 ? above : r.bottom + 12) + 'px';
     panel.style.transformOrigin = `${r.left + r.width / 2 - left}px ${above > 10 ? '100%' : '0%'}`;
+    if (r.right < 160) {                       // botó a la columna de l'esquerra: el panell surt al costat
+      const top = Math.min(window.innerHeight - h - 10, Math.max(10, r.top + r.height / 2 - h / 2));
+      panel.style.left = (r.right + 14) + 'px'; panel.style.top = top + 'px';
+      panel.style.transformOrigin = `0 ${r.top + r.height / 2 - top}px`;
+    }
   };
   // el reproductor oficial es mostra dins el panell quan és obert (amagat fora de pantalla la resta del temps)
   const slot = panel.querySelector('.yt-slot'), credit = panel.querySelector('.yt-credit');
@@ -385,6 +417,10 @@
     btn?.setAttribute('aria-label', 'Opcions de so'); if (btn) btn.title = 'Opcions de so';
     toggle.setAttribute('aria-pressed', String(playing));
     toggleText.textContent = playing ? 'Desactiva la música' : 'Activa la música';
+    ctlPlay.classList.toggle('is-paused', !playing);
+    ctlPlay.setAttribute('aria-label', playing ? 'Pausa' : 'Reprodueix'); ctlPlay.title = playing ? 'Pausa' : 'Reprodueix';
+    const off = ytFailed;                         // amb el tema original de la web no hi ha cançons per saltar
+    ctlPrev.disabled = ctlNext.disabled = off;
   }
 
   // El primer toc a la pàgina l'engega (si no l'han apagat abans); amb el got, després del raig

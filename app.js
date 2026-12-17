@@ -2181,7 +2181,7 @@
       // La barra desapareix després de 2 s sense moure's i torna quan llisques
       const root = document.documentElement;
       const mobile = window.matchMedia('(max-width: 700px)');
-      const active = () => root.classList.contains('layout-h') || mobile.matches;   // a la barra lateral (tauleta) no cal
+      const active = () => mobile.matches;   // només al mòbil: a l'ordinador i la tauleta les barres són fixes
       const IDLE = 2000;
       let idle = 0;
       const busy = () => actions.classList.contains('is-open') || openMenus() || bar.matches(':focus-within') || bar.matches(':hover') || document.body.classList.contains('onboarding-active');

@@ -255,6 +255,7 @@ window.__I18N_PATTERNS = (() => {
           let top = r.bottom + 8;
           if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 8);
           if (r.left > window.innerWidth * .6 && r.top > 120) { left = Math.max(8, r.left - mw - 10); top = Math.min(window.innerHeight - mh - 8, Math.max(8, r.top + r.height / 2 - mh / 2)); }
+          if (r.right < 160) { left = r.right + 12; top = Math.min(window.innerHeight - mh - 8, Math.max(8, r.top + r.height / 2 - mh / 2)); }
           menu.style.left = left + 'px'; menu.style.top = top + 'px';
         };
         const open = () => { menu.hidden = false; place(); btn.setAttribute('aria-expanded', 'true'); (menu.querySelector('[aria-checked="true"]') || menu.firstChild).focus(); };

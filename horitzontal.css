@@ -26,29 +26,41 @@
   /* El peu de pàgina viu dins de l'últim panell */
   html.layout-h #treball > footer { margin-top: 48px; }
 
-  /* Moll de navegació a baix */
+  /* Navegació: les seccions en una columna fixa a la dreta; la marca, el comptador i els ajustos, fixos a l'esquerra */
+  html.layout-h #main-content > header,
+  html.layout-h #main-content > section { padding-inline: 104px; }
   html.layout-h .topbar {
-    inset: auto 0 16px 0; margin-inline: auto; width: max-content; max-width: calc(100vw - 32px); height: 74px;
+    inset: 0 16px 0 auto; margin-block: auto; width: 76px; height: max-content; max-height: calc(100vh - 32px);
     border: 2px solid rgba(38,53,74,.18); border-radius: 24px;
     background: rgba(255,253,247,.97); backdrop-filter: none;
     box-shadow: 0 14px 34px rgba(38,53,74,.18), 0 2px 0 rgba(38,53,74,.06);
   }
-  html.layout-h .nav { flex-direction: row; min-height: 0; height: 100%; padding: 8px 12px; gap: 12px; }
-  html.layout-h .brand-mark { width: 46px; height: 46px; }
-  html.layout-h .navlinks { flex: 0 0 auto; width: auto; flex-direction: row; gap: 8px; }
-  html.layout-h .navlinks a { width: 54px; height: 52px; flex: 0 0 54px; font-size: 1.45rem; }
-  html.layout-h .navlinks a.active { transform: translateY(-5px) rotate(-2deg); }
-  html.layout-h .navlinks a::after { right: auto; left: 50%; top: auto; bottom: calc(100% + 12px); transform: translate(-50%, 5px); }
-  html.layout-h .navlinks a:focus-visible::after { transform: translate(-50%, 0); }
-  html.layout-h .nav-actions { margin: 0 0 0 4px; flex-direction: row; gap: 8px; }
-  html.layout-h .icon-btn { width: 46px; height: 46px; }
+  html.layout-h .topbar.dock-away { transform: none; opacity: 1; pointer-events: auto; }
+  html.layout-h .topbar .nav { flex-direction: column; width: 100%; margin: 0; min-height: 0; height: auto; padding: 12px 9px; gap: 8px; }
+  html.layout-h .navlinks { flex: 0 0 auto; width: auto; flex-direction: column; gap: 8px; }
+  html.layout-h .navlinks a { width: 54px; height: 52px; flex: 0 0 52px; font-size: 1.45rem; }
+  html.layout-h .navlinks a.active { transform: translateX(-5px) rotate(-2deg); }
+  html.layout-h .navlinks a::after { left: auto; right: calc(100% + 14px); top: 50%; bottom: auto; transform: translate(5px, -50%); }
+  html.layout-h .navlinks a:focus-visible::after { transform: translate(0, -50%); }
   @media (hover: hover) and (pointer: fine) {
-    html.layout-h .navlinks a:hover { transform: translateY(-5px) rotate(-2deg); }
-    html.layout-h .navlinks a:hover::after { transform: translate(-50%, 0); }
+    html.layout-h .navlinks a:hover { transform: translateX(-5px) rotate(-2deg); }
+    html.layout-h .navlinks a:hover::after { transform: translate(0, -50%); }
   }
+  html.layout-h .h-tools {
+    position: fixed; z-index: 120; left: 16px; top: 16px; width: 76px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 12px 9px;
+    border: 2px solid rgba(38,53,74,.18); border-radius: 24px; background: rgba(255,253,247,.97);
+    box-shadow: 0 14px 34px rgba(38,53,74,.18), 0 2px 0 rgba(38,53,74,.06);
+  }
+  html.layout-h .h-tools .brand { flex-direction: column; }
+  html.layout-h .h-tools .brand > span:last-child { display: none; }
+  html.layout-h .h-tools .brand-mark { width: 50px; height: 50px; }
+  html.layout-h .h-tools .nav-actions { margin: 0; flex-direction: column; align-items: center; gap: 10px; }
+  html.layout-h .h-tools .journey.in-dock { flex-direction: column; height: auto; padding: 7px 4px 6px; width: 54px; gap: 3px; }
+  html.layout-h .h-tools .icon-btn { width: 50px; height: 46px; }
   /* Comptador de panells i barra de progrés horitzontal */
   .h-meter {
-    position: fixed; z-index: 121; left: 50%; bottom: 98px; transform: translateX(-50%);
+    position: fixed; z-index: 121; left: 50%; bottom: 20px; transform: translateX(-50%);
     display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 999px;
     color: #26354a; background: rgba(255,253,247,.92); border: 1px solid rgba(38,53,74,.14);
     font-size: .74rem; font-weight: 900; letter-spacing: .08em; pointer-events: none;

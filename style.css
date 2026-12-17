@@ -3305,3 +3305,14 @@ html.layout-h .topbar.dock-away { transform: translateY(calc(100% + 28px)); opac
   .nav-actions.is-open > #musicBtn { right: 58px; }
   .nav-actions.is-open > #langBtn { right: 110px; }
 }
+
+/* Controls de la cançó (anterior, pausa, següent) */
+.yt-controls { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.yt-ctl { display: grid; place-items: center; width: 42px; height: 38px; padding: 0; border: 2px solid #26354a; border-radius: 12px; color: #26354a; background: #fffdf7; cursor: pointer; box-shadow: 1px 2px 0 rgba(38,53,74,.15); transition: transform 140ms cubic-bezier(.23,1,.32,1), background-color 160ms ease; }
+.yt-ctl-main { width: 52px; height: 44px; color: #fffdf7; background: #26354a; }
+.yt-ctl:active { transform: scale(.94); }
+.yt-ctl:disabled { opacity: .35; cursor: default; }
+.yt-ctl:focus-visible { outline: 3px solid #e9b45b; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .yt-ctl:not(:disabled):not(.yt-ctl-main):hover { background: #fff0c4; } }
+.yt-ctl .ic-play, .yt-ctl.is-paused .ic-pause { display: none; }
+.yt-ctl.is-paused .ic-play { display: inline; }
