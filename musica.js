@@ -33,28 +33,44 @@
     { id: '_C9D3w9Po9A', start: 0, end: 0, title: "Nate's House", game: 'Yo-kai Watch', by: 'Kenichiro Saigo' }
   ];
   let cur = Math.floor(Math.random() * TRACKS.length), ytErrors = 0, ytPlayedOnce = false, ytStalled = false;
-  const pickNext = () => { let n; do { n = Math.floor(Math.random() * TRACKS.length); } while (n === cur && TRACKS.length > 1); return n; };
   let paintCredit = () => {};
   let yt = null, ytReady = false, ytFailed = false, ytWant = false, ytLoading = false, ytVol = 0, ytFadeTimer = 0, ytLoopTimer = 0, ytCheckTimer = 0;
+  // Dos reproductors: el que sona ("live") i un d'amagat ("cue") que va carregant la cançó següent en silenci.
+  // Si la cançó següent té anunci, l'anunci passa al reproductor amagat sense que se senti; quan comença la cançó,
+  // es deixa en pausa al principi i, quan acaba la que sona, es passa a l'altra sense cap silenci.
   const ytBox = document.createElement('div');
   ytBox.className = 'yt-box';
   ytBox.style.cssText = 'position:fixed;left:-10000px;top:0;width:216px;height:122px;z-index:241;border-radius:10px;overflow:hidden;pointer-events:none';
-  ytBox.innerHTML = '<div id="ytMusic"></div>';
   document.body.appendChild(ytBox);
+  const mkDeck = () => {
+    const w = document.createElement('div');
+    w.style.cssText = 'position:absolute;left:0;top:0;width:216px;height:122px';
+    ytBox.appendChild(w);
+    return { w, p: null, i: -1, ready: false, phase: 'idle', lastT: -1, since: 0 };
+  };
+  let live = mkDeck(), cue = mkDeck();
+  const placeDecks = () => { live.w.style.left = '0px'; cue.w.style.left = '-20000px'; };
+  placeDecks();
+  const pickNext = () => {
+    const avoid = new Set([cur]); if (cue.phase !== 'idle') avoid.add(cue.i);
+    const pool = TRACKS.map((_, k) => k).filter(k => !avoid.has(k));
+    return pool.length ? pool[Math.floor(Math.random() * pool.length)] : cur;
+  };
   const ytTarget = () => Math.round(70 * volume);
   function ytFadeTo(v, ms, after) {
     clearInterval(ytFadeTimer);
     if (!ytReady) return;
-    const from = ytVol, t0 = performance.now();
+    const p = yt, from = ytVol, t0 = performance.now();
     ytFadeTimer = setInterval(() => {
       const k = Math.min(1, (performance.now() - t0) / ms);
-      ytVol = from + (v - from) * k; yt.setVolume(Math.round(ytVol));
+      ytVol = from + (v - from) * k; try { p.setVolume(Math.round(ytVol)); } catch (e) {}
       if (k >= 1) { clearInterval(ytFadeTimer); after && after(); }
     }, 40);
   }
   function ytFail() {
     if (ytFailed) return;
     ytFailed = true; ytWant = false; clearInterval(ytLoopTimer); clearTimeout(ytCheckTimer);
+    [live, cue].forEach(d => { try { d.p && d.p.destroy(); } catch (e) {} d.p = null; d.phase = 'idle'; });
     // torna el tema original si la música havia de sonar
     if (playing && theme === 'menu' && ctx) {
       nextBar = ctx.currentTime + .1;
@@ -64,41 +80,90 @@
     paintNow(); try { paint(); } catch (e) {}
   }
   function ytLoad() {
-    if (yt || ytLoading || ytFailed) return;
+    if (live.p || ytLoading || ytFailed) return;
     ytLoading = true;
     const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       prev && prev();
-      try { yt = makePlayer(false); } catch (err) { ytFail(); }
+      try { makePlayer(live, cur, false); } catch (err) { ytFail(); }
     };
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = ytFail;
     document.head.appendChild(s);
     setTimeout(() => { if (!ytReady) ytFail(); }, 9000);     // sense connexió o bloquejat: tema original
   }
-  function makePlayer(autoplay) {
-        return new YT.Player('ytMusic', {
-          width: 216, height: 122, videoId: TRACKS[cur].id,
-          playerVars: { start: TRACKS[cur].start, ...(TRACKS[cur].end ? { end: TRACKS[cur].end } : {}), ...(autoplay ? { autoplay: 1, mute: 1 } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
-          events: {
-            onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; gate(); if (ytWant) ytOn(); else try { yt.pauseVideo(); } catch (e) {} },
-            onStateChange: e => { if (e.data === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } else if (e.data !== 2) gate(); if (e.data === 0 && ytWant) nextTrack(); },
-            onError: () => { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); }   // si un vídeo no es pot reproduir, salta al següent
-          }
-        });
+  function makePlayer(d, i, autoplay) {
+    try { d.p && d.p.destroy(); } catch (e) {}
+    d.w.innerHTML = '<div></div>';
+    d.p = null; d.ready = false; d.i = i; d.lastT = -1; d.since = performance.now();
+    d.phase = d === cue ? 'loading' : 'live';
+    const t = TRACKS[i];
+    const p = new YT.Player(d.w.firstChild, {
+      width: 216, height: 122, videoId: t.id,
+      playerVars: { start: t.start, ...(t.end ? { end: t.end } : {}), ...(autoplay ? { autoplay: 1, mute: 1 } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
+      events: {
+        onReady: () => {
+          if (d.p !== p) return;
+          d.ready = true; try { p.mute(); p.setVolume(0); } catch (e) {}
+          if (d === live) liveReady(p);
+          else if (d.phase === 'loading') { try { p.playVideo(); } catch (e) {} }
+        },
+        onStateChange: e => { if (d.p === p && d === live) liveState(e.data); },
+        onError: () => { if (d.p !== p) return; if (d === live) { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); } else cueRetry(); }
+      }
+    });
+    d.p = p;
+    return p;
   }
-  // Mentre hi ha un anunci, YouTube no deixa canviar de vídeo: es tanca el reproductor i se'n fa un de nou amb la cançó següent
+  function liveReady(p) {
+    yt = p; ytReady = true; ytVol = 0; gate();
+    if (ytWant) ytOn(); else try { p.pauseVideo(); } catch (e) {}
+  }
+  function liveState(s) {
+    if (s === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } else if (s !== 2) gate();
+    if (s === 0 && ytWant) nextTrack();
+  }
+  // ----- Reproductor amagat: prepara la cançó següent -----
+  function ensureCue() {
+    if (ytFailed || !window.YT || !YT.Player || cue.phase !== 'idle' || TRACKS.length < 2) return;
+    try { makePlayer(cue, pickNext(), true); } catch (e) {}
+  }
+  function cueRetry() { cue.phase = 'idle'; ensureCue(); }
+  function cueCheck() {
+    if (cue.phase !== 'loading' || !cue.ready) return;
+    let st, t, vid;
+    try { st = cue.p.getPlayerState(); t = cue.p.getCurrentTime(); vid = (cue.p.getVideoData() || {}).video_id; } catch (e) { return; }
+    const now = performance.now(), ours = !vid || vid === TRACKS[cue.i].id;
+    if (ours && st === 1 && cue.lastT >= 0 && t > cue.lastT + 0.05) {   // ja sona la cançó (l'anunci, si n'hi havia, ha passat)
+      try { cue.p.pauseVideo(); cue.p.seekTo(TRACKS[cue.i].start, true); } catch (e) {}
+      cue.phase = 'ready'; return;
+    }
+    if (cue.lastT < 0 || t > cue.lastT) cue.lastT = t;
+    if (st === 2 || st === 5 || st === -1) { try { cue.p.mute(); cue.p.playVideo(); } catch (e) {} }
+    if (now - cue.since > 90000) cueRetry();                      // massa estona sense arrencar: una altra cançó
+  }
+  // Passa a la cançó que ja està preparada. keepOld: el reproductor que sonava estava en un anunci;
+  // es queda com a amagat amb la mateixa cançó, i quan acabi l'anunci també quedarà preparada.
+  function swapToCue(keepOld) {
+    const old = live; live = cue; cue = old; placeDecks();
+    yt = live.p; ytReady = live.ready; cur = live.i; live.phase = 'live';
+    curPlayed = false; lastSwitch = performance.now(); gated = true; ytVol = 0; clearInterval(ytFadeTimer);
+    try { yt.mute(); yt.setVolume(0); } catch (e) {}
+    if (keepOld) { cue.phase = 'loading'; cue.lastT = -1; cue.since = performance.now(); try { cue.p.mute(); } catch (e) {} }
+    else { cue.phase = 'idle'; try { cue.p.stopVideo(); } catch (e) {} }
+    paintCredit(); adReset(); paintNow();
+    if (ytWant) { try { yt.playVideo(); } catch (e) {} watchStart(); }
+  }
+  // Canvi de cançó al reproductor que sona sense passar per la preparada (fem-ne un de nou: si hi ha un anunci,
+  // YouTube no deixa canviar de vídeo)
   function hardSwitch(i) {
     cur = i; curPlayed = false; lastSwitch = performance.now(); gated = true;
     ytReady = false; clearInterval(ytFadeTimer);
-    try { yt.destroy(); } catch (e) {}
-    ytBox.innerHTML = '<div id="ytMusic"></div>';
-    try { yt = makePlayer(true); } catch (e) { ytFail(); return; }
+    try { makePlayer(live, i, true); } catch (e) { ytFail(); return; }
     paintCredit(); adReset();
   }
-  // Anuncis: mentre YouTube posa un anunci, el temps de la cançó no avança (o el vídeo que sona no és el nostre).
-  // Per no sentir-ne ni un segon, el reproductor sempre arrenca en silenci i només s'obre el so quan es comprova
-  // que la cançó avança de veritat. Si es queda quieta (anunci), es torna a silenciar i se salta a la següent.
+  // Anuncis al reproductor que sona: arrenca en silenci i només s'obre el so quan es comprova que la cançó avança.
+  // Si es queda quieta (anunci), passa a la preparada (i la de l'anunci es queda preparant-se en silenci).
   let adLastT = -1, adStuckSince = 0, adSkips = 0, curPlayed = false, gated = true;
   const history = [];                          // cançons que han sonat, per tornar enrere
   const adReset = () => { adLastT = -1; adStuckSince = performance.now(); };
@@ -125,7 +190,9 @@
     const limit = (st === 1 || !ours) ? 1200 : 3500;
     if (now - adStuckSince > limit) {
       if (++adSkips > TRACKS.length * 4) { ytFail(); return; }   // si mai no n'hi ha cap sense anunci, tema original
-      lastSwitch = 0; nextTrack(); adReset();
+      if (cue.phase === 'ready') swapToCue(true);
+      else { lastSwitch = 0; hardSwitch(pickNext()); }
+      adReset();
     }
   }
   let lastSwitch = 0;
@@ -134,7 +201,8 @@
     if (performance.now() - lastSwitch < 1500) return;   // evita saltar dues cançons de cop
     lastSwitch = performance.now();
     if (curPlayed) { history.push(cur); if (history.length > 30) history.shift(); }
-    if (gated) hardSwitch(pickNext());           // no s'ha confirmat que soni (pot ser un anunci): reproductor nou
+    if (cue.phase === 'ready') swapToCue(false);
+    else if (gated) hardSwitch(pickNext());
     else loadTrack(pickNext());
   }
   function prevTrack() {
@@ -142,10 +210,11 @@
     // si fa més de 4 s que sona, torna a començar la mateixa; si no, la que sonava abans
     let t0 = 0; try { t0 = yt.getCurrentTime() - TRACKS[cur].start; } catch (e) {}
     const i = (t0 > 4 || !history.length) ? cur : history.pop();
+    if (cue.phase !== 'idle' && cue.i === i) { if (cue.phase === 'ready') { swapToCue(false); return; } cueRetry(); }
     gated ? hardSwitch(i) : loadTrack(i);
   }
   function loadTrack(i) {
-    cur = i; curPlayed = false; lastSwitch = performance.now();
+    cur = i; live.i = i; curPlayed = false; lastSwitch = performance.now();
     gate();                                    // cada cançó nova arrenca en silenci fins que es veu que avança
     const t = TRACKS[cur];
     yt.loadVideoById(t.end ? { videoId: t.id, startSeconds: t.start, endSeconds: t.end } : { videoId: t.id, startSeconds: t.start });
@@ -176,14 +245,17 @@
     clearInterval(ytLoopTimer);
     adReset();
     ytLoopTimer = setInterval(() => {          // quan acaba el tros de la cançó (dins la banda sonora sencera), passa a una altra
-      try { const t = TRACKS[cur]; if (t.end && yt.getCurrentTime() >= t.end) nextTrack(); } catch (e) {}
+      try { const t = TRACKS[cur]; if (t.end && ytReady && yt.getCurrentTime() >= t.end) nextTrack(); } catch (e) {}
       adCheck();
+      if (cue.phase === 'idle' && (curPlayed || adSkips > 0)) ensureCue();   // la següent es comença a preparar quan aquesta ja sona
+      cueCheck();
     }, 250);
   }
   function ytOff(ms = 600) {
     ytWant = false; clearInterval(ytLoopTimer); clearTimeout(ytCheckTimer);
     if (!ytReady) return;
-    ytFadeTo(0, ms, () => { if (!ytWant) yt.pauseVideo(); });
+    const p = yt;
+    ytFadeTo(0, ms, () => { if (!ytWant) try { p.pauseVideo(); } catch (e) {} });
   }
   let paintNow = () => {};
   const BPM = 112, BEAT = 60 / BPM, BAR = BEAT * 4, EIGHTH = BEAT / 2, SWING = .62;
