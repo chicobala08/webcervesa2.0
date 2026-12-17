@@ -166,4 +166,6 @@
   // Si l'adreça porta un #, ves-hi
   if (location.hash) { const el = document.getElementById(location.hash.slice(1)); if (el) setTimeout(() => el.scrollIntoView({ block: 'start', inline: 'start' }), 50); }
   update();
+  // Per al mode presentació: anar d'un panell a l'altre lliscant, com amb les fletxes
+  window.__hPanels = { index, count: () => panels.length, go: i => { i = Math.max(0, Math.min(panels.length - 1, i)); panels[i].scrollTop = 0; return glideTo(i); } };
 })();

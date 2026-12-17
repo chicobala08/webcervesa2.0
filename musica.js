@@ -164,7 +164,7 @@
   }
   // Anuncis al reproductor que sona: arrenca en silenci i només s'obre el so quan es comprova que la cançó avança.
   // Si es queda quieta (anunci), passa a la preparada (i la de l'anunci es queda preparant-se en silenci).
-  let adLastT = -1, adStuckSince = 0, adSkips = 0, curPlayed = false, gated = true;
+  let adLastT = -1, adStuckSince = 0, adSkips = 0, curPlayed = false, gated = true, firstSoundAt = 0;
   const history = [];                          // cançons que han sonat, per tornar enrere
   const adReset = () => { adLastT = -1; adStuckSince = performance.now(); };
   const gate = () => { gated = true; try { yt.mute(); } catch (e) {} };
@@ -180,9 +180,14 @@
     try { st = yt.getPlayerState(); t = yt.getCurrentTime(); vid = (yt.getVideoData() || {}).video_id; } catch (e) { return; }
     const now = performance.now();
     if (st === 0) { gate(); adReset(); return; }                // ha acabat: ja ho porta onStateChange
+    if (st === 2) {                                             // aturat pel navegador (no per nosaltres): es torna a intentar, sense saltar
+      ytStalled = true; adStuckSince = now;
+      if (now - (adCheck.lastKick || 0) > 1500) { adCheck.lastKick = now; try { yt.playVideo(); } catch (e) {} }
+      return;
+    }
     const ours = !vid || vid === TRACKS[cur].id;
     if (ours && st === 1 && adLastT >= 0 && t > adLastT + 0.05) { // la cançó avança: obrim el so
-      adLastT = t; adStuckSince = now; adSkips = 0; curPlayed = true; ungate(); return;
+      adLastT = t; adStuckSince = now; adSkips = 0; curPlayed = true; if (!firstSoundAt) firstSoundAt = now; ungate(); return;
     }
     if (!ours || (st === 1 && now - adStuckSince > 600)) gate();  // un altre vídeo, o "sonant" però quiet: silenci
     if (adLastT < 0 || t > adLastT) adLastT = t;
@@ -247,7 +252,8 @@
     ytLoopTimer = setInterval(() => {          // quan acaba el tros de la cançó (dins la banda sonora sencera), passa a una altra
       try { const t = TRACKS[cur]; if (t.end && ytReady && yt.getCurrentTime() >= t.end) nextTrack(); } catch (e) {}
       adCheck();
-      if (cue.phase === 'idle' && (curPlayed || adSkips > 0)) ensureCue();   // la següent es comença a preparar quan aquesta ja sona
+      // la següent es comença a preparar quan aquesta ja fa una estona que sona (no durant l'animació d'entrada)
+      if (cue.phase === 'idle' && ((curPlayed && performance.now() - firstSoundAt > 8000) || adSkips > 0)) ensureCue();
       cueCheck();
     }, 250);
   }
@@ -305,8 +311,13 @@
     const wet = ctx.createGain(); wet.gain.value = .16;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
     bus.connect(rev); rev.connect(lp); lp.connect(fb); fb.connect(rev); lp.connect(wet); wet.connect(master);
+  }
+  // El soroll de la bateria es fa només quan sona el tema original (no en el primer toc, que ha de ser lleuger)
+  function noiseBuffer() {
+    if (noiseBuf) return noiseBuf;
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return noiseBuf;
   }
 
   // Vibràfon (melodia): fonamental + parcial agut, amb una mica de trèmolo
@@ -344,7 +355,7 @@
   }
   function noise(t, type, freq, vol, len, q = .8) {
     const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-    s.buffer = noiseBuf; f.type = type; f.frequency.value = freq; f.Q.value = q;
+    s.buffer = noiseBuffer(); f.type = type; f.frequency.value = freq; f.Q.value = q;
     g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * .25); g.gain.exponentialRampToValueAtTime(.0001, t + len);
     s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + len + .02);
   }
@@ -476,6 +487,15 @@
     panel.style.left = left + 'px';
     panel.style.top = (above > 10 ? above : r.bottom + 12) + 'px';
     panel.style.transformOrigin = `${r.left + r.width / 2 - left}px ${above > 10 ? '100%' : '0%'}`;
+    if (window.innerWidth <= 700) {            // mòbil: el panell surt sencer just damunt de la barra de baix
+      const bar = document.querySelector('.topbar')?.getBoundingClientRect();
+      const tray = document.querySelector('.nav-actions.is-open') ? 70 : 0;   // si la safata d'ajustos és oberta, per sobre d'ella
+      const bottom = (bar ? bar.top - 10 : window.innerHeight - 90) - tray;
+      panel.style.left = '12px';
+      panel.style.top = Math.max(10, bottom - h) + 'px';
+      panel.style.transformOrigin = '100% 100%';
+      return;
+    }
     if (r.right < 160) {                       // botó a la columna de l'esquerra: el panell surt al costat
       const top = Math.min(window.innerHeight - h - 10, Math.max(10, r.top + r.height / 2 - h / 2));
       panel.style.left = (r.right + 14) + 'px'; panel.style.top = top + 'px';
@@ -523,15 +543,25 @@
     window.removeEventListener('keydown', first, true);
     ytLoad();
     if (wanted && volume > 0) unlock();
-    if (wanted && volume > 0) setTimeout(start, e.target.closest && e.target.closest('#onboardingGlass') ? 1600 : 0);
+    if (wanted && volume > 0) { if (e.target.closest && e.target.closest('#onboardingGlass')) setTimeout(start, 1600); else start(); }
   };
   window.addEventListener('pointerdown', first, true);
   window.addEventListener('keydown', first, true);
+  // El reproductor es prepara de seguida (sense sonar): així, en el primer toc ja està llest i arrenca dins del mateix toc,
+  // que és quan els navegadors deixen que soni
+  if (wanted) (document.readyState === 'complete' ? setTimeout(ytLoad, 600) : window.addEventListener('load', () => setTimeout(ytLoad, 600), { once: true }));
   // iOS pot tornar a aturar l'àudio (trucada, canvi d'app...): cada toc el reprèn si la música ha de sonar
-  window.addEventListener('pointerdown', () => {
+  // També: si el navegador ha deixat el reproductor aturat sense que l'haguem parat nosaltres, el primer toc el reprèn
+  const nudge = () => {
     if (playing && ctx && ctx.state !== 'running') ctx.resume();
-    if (playing && ytStalled && ytWant && ytReady && !ytFailed) { try { yt.playVideo(); } catch (e) {} watchStart(); }
-  }, true);
+    if (!playing || !ytWant || !ytReady || ytFailed) return;
+    let st; try { st = yt.getPlayerState(); } catch (e) {}
+    if (ytStalled || (st !== 1 && st !== 3)) { try { yt.playVideo(); if (!gated) yt.unMute(); } catch (e) {} ytStalled = false; watchStart(); }
+    else if (!gated) { try { if (yt.isMuted && yt.isMuted()) yt.unMute(); } catch (e) {} }
+  };
+  window.addEventListener('pointerdown', nudge, true);
+  window.addEventListener('keydown', nudge, true);
+  window.addEventListener('touchend', nudge, true);
 
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;

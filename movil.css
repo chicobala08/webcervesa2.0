@@ -29,7 +29,34 @@
   html.m-lite .nav-actions.is-open > .journey.in-dock { position: static; display: flex; }
   html.m-lite .nav-actions > .settings-btn { width: 44px; height: 44px; border-radius: 15px; border: 0; background: #f4ecdd; flex-basis: 44px; }
   html.m-lite .nav-actions.is-open > .settings-btn { background: #26354a; color: #fffdf7; }
-  html.m-lite .nav-actions.is-open > #langBtn, html.m-lite .nav-actions.is-open > #musicBtn, html.m-lite .nav-actions.is-open > #textSizeBtn { bottom: calc(100% + 12px); }
+  /* Ajustos oberts: els tres botons dins d'una safata, no flotant sobre el contingut */
+  html.m-lite .nav-actions.is-open::before {
+    content: ""; position: absolute; right: 0; bottom: calc(100% + 4px); width: 172px; height: 64px;
+    border-radius: 20px; background: #fffdf7; border: 1.5px solid rgba(38,53,74,.14); box-shadow: 0 10px 28px rgba(38,53,74,.18);
+    animation: mIn 180ms cubic-bezier(.23,1,.32,1);
+  }
+  html.m-lite .nav-actions.is-open > #langBtn, html.m-lite .nav-actions.is-open > #musicBtn, html.m-lite .nav-actions.is-open > #textSizeBtn {
+    bottom: calc(100% + 13px); width: 46px; height: 46px; border: 0; border-radius: 14px; background: #f4ecdd; box-shadow: none; z-index: 1;
+  }
+  html.m-lite .nav-actions.is-open > #textSizeBtn { right: 9px; }
+  html.m-lite .nav-actions.is-open > #musicBtn { right: 63px; }
+  html.m-lite .nav-actions.is-open > #langBtn { right: 117px; }
+  /* Panell de so: sencer, damunt de la barra */
+  html.m-lite .sound-panel { width: auto; right: 12px; max-height: calc(100svh - 110px); overflow-y: auto; }
+  html.m-lite .sound-panel .yt-slot { margin-inline: auto !important; }
+
+  /* ---------- Rendiment ---------- */
+  html.m-lite .topbar, html.m-lite .h-tools { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  /* Got de l'entrada: menys efectes que obliguin a repintar-lo sencer a cada fotograma */
+  .beer-onboarding .ob-glass { will-change: transform; }
+  .beer-onboarding .ob-glass g[mask] { mask: none; }
+  .beer-onboarding .ob-glow { animation: none; }
+  .beer-onboarding .ob-wave--back { display: none; }
+  .beer-onboarding .ob-bub:nth-child(n+4) { display: none; }
+  .beer-onboarding .ob-flood-body i:nth-child(n+6) { display: none; }
+  .ob-flood { will-change: transform; }
+  .ob-welcome.is-filling .ob-note-time { animation: obOut 200ms ease forwards; }   /* el raig hi passaria per sobre */
+
   /* Avisos flotants: per damunt de la barra, sense tapar-la */
   html.m-lite .toast-lite { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
   html.m-lite .malt-tip { bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }

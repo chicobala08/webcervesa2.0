@@ -635,7 +635,14 @@
       playClick(kind);
     }, true);
 
+    const noiseCache = new WeakMap();   // el mateix soroll es reutilitza (fer-lo cada vegada encalla el primer toc al mòbil)
     function makeAudienceNoise(context, duration) {
+      let byDur = noiseCache.get(context);
+      if (!byDur) { byDur = new Map(); noiseCache.set(context, byDur); }
+      if (!byDur.has(duration)) byDur.set(duration, makeNoiseNow(context, duration));
+      return byDur.get(duration);
+    }
+    function makeNoiseNow(context, duration) {
       const length = Math.max(1, Math.floor(context.sampleRate * duration));
       const buffer = context.createBuffer(1, length, context.sampleRate);
       const data = buffer.getChannelData(0);
@@ -1811,13 +1818,19 @@
       document.body.appendChild(bar);
       const count = bar.querySelector('.present-count');
       let idx = 0;
+      const H = () => document.documentElement.classList.contains('layout-h') && window.__hPanels;   // vista horitzontal d'ordinador
       const go = i => {
+        if (H()) {
+          const n = H().count(); idx = Math.max(0, Math.min(n - 1, i));
+          H().go(idx); count.textContent = (idx + 1) + ' / ' + n; return;
+        }
         const list = slides();
         idx = Math.max(0, Math.min(list.length - 1, i));
         list[idx].scrollIntoView({ behavior: 'instant', block: 'start' });
         count.textContent = (idx + 1) + ' / ' + list.length;
       };
       const current = () => {
+        if (H()) return H().index();
         const list = slides();
         let best = 0;
         list.forEach((el, i) => { if (el.getBoundingClientRect().top <= 80) best = i; });

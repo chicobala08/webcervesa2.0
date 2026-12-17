@@ -2745,7 +2745,8 @@
 
     /* ===== Mode presentació ===== */
     html.presenting { font-size: 112%; scroll-behavior: auto; }
-    html.presenting .topbar, html.presenting .journey, html.presenting .malt-tip, html.presenting .progress, html.presenting .skip-link, html.presenting .next-hook { display: none !important; }
+    html.presenting .topbar, html.presenting .journey, html.presenting .malt-tip, html.presenting .progress, html.presenting .skip-link, html.presenting .next-hook, html.presenting .h-tools, html.presenting .h-meter, html.presenting .h-next { display: none !important; }
+    html.presenting.layout-h #main-content > header, html.presenting.layout-h #main-content > section { padding-inline: 0; }
     html.presenting main > section, html.presenting #inici { min-height: 100vh; }
     .present-bar {
       position: fixed; z-index: 400; left: 50%; bottom: 18px; transform: translateX(-50%);
