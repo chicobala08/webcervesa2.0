@@ -1,6 +1,6 @@
 // ===== Música de fons: llista aleatòria (Balatro, Bloons TD 5, Plants vs. Zombies, Sonic Mania) des dels vídeos de YouTube =====
 // L'àudio no s'allotja a la web: sona dins el reproductor oficial, que es veu al panell de so (botó ♪).
-// Si YouTube no es pot carregar, torna el tema original fet amb Web Audio. El tema del concurs continua sent l'original.
+// Si YouTube no es pot carregar, torna el tema original fet amb Web Audio. Al concurs sona la mateixa música.
 (() => {
   const KEY = 'cervesa-musica', VOL_KEY = 'cervesa-musica-volum';
   const btn = document.getElementById('musicBtn');
@@ -244,85 +244,15 @@
     bar++;
   }
 
-  // ===== Tema del concurs: música èpica de plató de televisió (original), en re menor =====
-  const QBPM = 128, QB = 60 / QBPM, QBAR = QB * 4, Q16 = QB / 4;
-  const QPROG = ['Dm', 'Dm', 'Bb', 'C', 'Gm', 'A', 'Dm', 'A'];
-  const QCH = { Dm: [50, 53, 57], Bb: [46, 50, 53], C: [48, 52, 55], Gm: [43, 46, 50], A: [45, 49, 52] };
-  const QLEAD = [
-    [[0, 'D5', 4], [4, 'F5', 2], [6, 'A5', 2]], [[0, 'D6', 6], [6, 'C6', 1], [7, 'A5', 1]],
-    [[0, 'Bb5', 4], [4, 'A5', 2], [6, 'F5', 2]], [[0, 'G5', 6], [6, 'E5', 2]],
-    [[0, 'G5', 2], [2, 'Bb5', 2], [4, 'D6', 4]], [[0, 'C#6', 4], [4, 'E6', 4]],
-    [[0, 'D6', 4], [4, 'A5', 2], [6, 'F5', 2]], [[0, 'E5', 4], [4, 'C#5', 4]]
-  ];
-  function synth(t, freq, len, vol, type, cutoff, dest, attack = .005) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
-    o.type = type; o.frequency.value = freq;
-    f.type = 'lowpass'; f.frequency.setValueAtTime(cutoff, t); f.frequency.exponentialRampToValueAtTime(Math.max(200, cutoff * .35), t + len);
-    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + attack); g.gain.exponentialRampToValueAtTime(.0001, t + len);
-    o.connect(f); f.connect(g); g.connect(dest || master); o.start(t); o.stop(t + len + .05);
-    return o;
-  }
-  function qKick(t, v = .3) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(45, t + .14); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + .3); o.connect(g); g.connect(master); o.start(t); o.stop(t + .32); }
-  function qTimp(t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(hz(38) * 1.04, t); o.frequency.exponentialRampToValueAtTime(hz(38), t + .08); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + .6); o.connect(g); g.connect(master); o.start(t); o.stop(t + .65); noise(t, 'lowpass', 400, v * .5, .2); }
-  function scheduleQuizBar(t) {
-    const i = bar % 16, c = QPROG[i % 8], ch = QCH[c];
-    const lead = i >= 8;
-    // Pad de cordes
-    ch.forEach(n => synth(t, hz(n + 12), QBAR * 1.02, .016, 'sawtooth', 1100, null, .25));
-    // Ostinato de cordes en semicorxeres
-    const pat = [0, 12, 7, 12];
-    for (let s = 0; s < 16; s++) synth(t + s * Q16, hz(ch[0] + pat[s % 4]), Q16 * .9, s % 4 === 0 ? .03 : .02, 'sawtooth', 1600);
-    // Baix en corxeres
-    for (let e = 0; e < 8; e++) synth(t + e * QB / 2, hz(ch[0] - 12), QB * .45, .09, 'square', 380);
-    // Metalls: cops d'acord
-    [0, 2.75].forEach(b => ch.forEach(n => synth(t + b * QB, hz(n + 12), QB * .5, .028, 'sawtooth', 2600)));
-    if (i % 2 === 1) ch.forEach(n => synth(t + 3.5 * QB, hz(n + 12), QB * .3, .024, 'square', 2200));
-    // Bateria
-    for (let b = 0; b < 4; b++) qKick(t + b * QB, b % 2 ? .22 : .3);
-    [1, 3].forEach(b => { noise(t + b * QB, 'bandpass', 1900, .09, .16, 1); synth(t + b * QB, 190, .1, .05, 'triangle', 900); });
-    for (let s = 0; s < 16; s += 2) noise(t + s * Q16, 'highpass', 8000, s % 4 ? .01 : .018, .04);
-    if (i % 8 === 0) noise(t, 'highpass', 5000, .06, 1.8, .5);   // plat al començar cada frase
-    if (i % 4 === 3) for (let s = 8; s < 16; s++) qTimp(t + s * Q16, .05 + (s - 8) * .02);   // redoble de timbal
-    // Melodia heroica (segona meitat)
-    if (lead) QLEAD[i % 8].forEach(([e, n, d]) => {
-      const o = synth(t + e * QB / 2, hz(N(n)), d * QB / 2 * .95, .032, 'sawtooth', 3000, bus, .02);
-      const v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 5.5; vg.gain.value = 4; v.connect(vg); vg.connect(o.detune); v.start(t + e * QB / 2); v.stop(t + (e + d) * QB / 2);
-    });
-    bar++;
-  }
-  let theme = 'menu';
-  const barLen = () => theme === 'quiz' ? QBAR : BAR;
-  const useSynth = () => theme === 'quiz' || ytFailed;
+  const theme = 'menu';   // una sola música a tota la web (el concurs ja no té tema propi)
+  const barLen = () => BAR;
+  const useSynth = () => ytFailed;
   function tick() {
     if (!useSynth()) { nextBar = ctx.currentTime + .1; return; }
-    while (nextBar < ctx.currentTime + .3) { (theme === 'quiz' ? scheduleQuizBar : scheduleBar)(nextBar); nextBar += barLen(); }
+    while (nextBar < ctx.currentTime + .3) { scheduleBar(nextBar); nextBar += barLen(); }
   }
 
-  const target = () => (theme === 'quiz' ? .42 : .5) * volume;
-  function setTheme(next) {
-    if (next === theme) return;
-    if (!ctx || !playing) { theme = next; bar = 0; return; }
-    const now = ctx.currentTime;
-    master.gain.cancelScheduledValues(now);
-    master.gain.setValueAtTime(master.gain.value, now);
-    master.gain.linearRampToValueAtTime(0, now + .5);
-    if (next === 'quiz') ytOff();
-    setTimeout(() => {
-      if (!playing) return;
-      theme = next; bar = 0;
-      if (!useSynth()) { master.gain.cancelScheduledValues(ctx.currentTime); master.gain.setValueAtTime(0, ctx.currentTime); ytOn(); return; }
-      // descarta el que ja estava programat de l'altre tema i torna a començar
-      nextBar = ctx.currentTime + .05;
-      master.gain.cancelScheduledValues(ctx.currentTime);
-      master.gain.setValueAtTime(0, ctx.currentTime);
-      master.gain.linearRampToValueAtTime(target(), ctx.currentTime + 1.2);
-    }, 560);
-  }
-  // Quan el concurs és a la vista, sona el tema del plató
-  const quizSection = document.getElementById('quiz');
-  if (quizSection && 'IntersectionObserver' in window) {
-    new IntersectionObserver(([entry]) => setTheme(entry.isIntersecting ? 'quiz' : 'menu'), { rootMargin: '-35% 0px -35% 0px', threshold: 0 }).observe(quizSection);
-  }
+  const target = () => .5 * volume;
   // Desbloqueja l'àudio a iOS: s'ha de fer DINS del toc de l'usuari (no després d'un setTimeout)
   function unlock() {
     // Safari 16.4+: que la música soni encara que l'iPhone estigui en mode silenci
