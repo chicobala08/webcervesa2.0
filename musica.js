@@ -69,22 +69,32 @@
     const prev = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {
       prev && prev();
-      try {
-        yt = new YT.Player('ytMusic', {
-          width: 216, height: 122, videoId: TRACKS[cur].id,
-          playerVars: { start: TRACKS[cur].start, ...(TRACKS[cur].end ? { end: TRACKS[cur].end } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
-          events: {
-            onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; gate(); if (ytWant) ytOn(); },
-            onStateChange: e => { if (e.data === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } else if (e.data !== 2) gate(); if (e.data === 0 && ytWant) nextTrack(); },
-            onError: () => { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); }   // si un vídeo no es pot reproduir, salta al següent
-          }
-        });
-      } catch (err) { ytFail(); }
+      try { yt = makePlayer(false); } catch (err) { ytFail(); }
     };
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api'; s.async = true; s.onerror = ytFail;
     document.head.appendChild(s);
     setTimeout(() => { if (!ytReady) ytFail(); }, 9000);     // sense connexió o bloquejat: tema original
+  }
+  function makePlayer(autoplay) {
+        return new YT.Player('ytMusic', {
+          width: 216, height: 122, videoId: TRACKS[cur].id,
+          playerVars: { start: TRACKS[cur].start, ...(TRACKS[cur].end ? { end: TRACKS[cur].end } : {}), ...(autoplay ? { autoplay: 1, mute: 1 } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
+          events: {
+            onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; gate(); if (ytWant) ytOn(); else try { yt.pauseVideo(); } catch (e) {} },
+            onStateChange: e => { if (e.data === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } else if (e.data !== 2) gate(); if (e.data === 0 && ytWant) nextTrack(); },
+            onError: () => { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); }   // si un vídeo no es pot reproduir, salta al següent
+          }
+        });
+  }
+  // Mentre hi ha un anunci, YouTube no deixa canviar de vídeo: es tanca el reproductor i se'n fa un de nou amb la cançó següent
+  function hardSwitch(i) {
+    cur = i; curPlayed = false; lastSwitch = performance.now(); gated = true;
+    ytReady = false; clearInterval(ytFadeTimer);
+    try { yt.destroy(); } catch (e) {}
+    ytBox.innerHTML = '<div id="ytMusic"></div>';
+    try { yt = makePlayer(true); } catch (e) { ytFail(); return; }
+    paintCredit(); adReset();
   }
   // Anuncis: mentre YouTube posa un anunci, el temps de la cançó no avança (o el vídeo que sona no és el nostre).
   // Per no sentir-ne ni un segon, el reproductor sempre arrenca en silenci i només s'obre el so quan es comprova
@@ -111,10 +121,10 @@
     }
     if (!ours || (st === 1 && now - adStuckSince > 600)) gate();  // un altre vídeo, o "sonant" però quiet: silenci
     if (adLastT < 0 || t > adLastT) adLastT = t;
-    // sonant però sense avançar (anunci) o un altre vídeo → 1,5 s; carregant o aturat → 6 s
-    const limit = (st === 1 || !ours) ? 1500 : 6000;
+    // sonant però sense avançar (anunci) o un altre vídeo → 1,2 s; carregant o aturat → 3,5 s
+    const limit = (st === 1 || !ours) ? 1200 : 3500;
     if (now - adStuckSince > limit) {
-      if (++adSkips > TRACKS.length * 2) { ytFail(); return; }   // si totes tenen anunci, tema original
+      if (++adSkips > TRACKS.length * 4) { ytFail(); return; }   // si mai no n'hi ha cap sense anunci, tema original
       lastSwitch = 0; nextTrack(); adReset();
     }
   }
@@ -124,14 +134,15 @@
     if (performance.now() - lastSwitch < 1500) return;   // evita saltar dues cançons de cop
     lastSwitch = performance.now();
     if (curPlayed) { history.push(cur); if (history.length > 30) history.shift(); }
-    loadTrack(pickNext());
+    if (gated) hardSwitch(pickNext());           // no s'ha confirmat que soni (pot ser un anunci): reproductor nou
+    else loadTrack(pickNext());
   }
   function prevTrack() {
     if (!ytReady || ytFailed) return;
     // si fa més de 4 s que sona, torna a començar la mateixa; si no, la que sonava abans
     let t0 = 0; try { t0 = yt.getCurrentTime() - TRACKS[cur].start; } catch (e) {}
-    if (t0 > 4 || !history.length) { loadTrack(cur); return; }
-    loadTrack(history.pop());
+    const i = (t0 > 4 || !history.length) ? cur : history.pop();
+    gated ? hardSwitch(i) : loadTrack(i);
   }
   function loadTrack(i) {
     cur = i; curPlayed = false; lastSwitch = performance.now();
