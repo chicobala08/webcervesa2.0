@@ -21,7 +21,16 @@
     { id: 'OnGQeVTt4KI', start: 474, end: 708, title: 'Arcana Theme', game: 'Balatro', by: 'LouisF' },        // OST oficial 7:54-11:48
     { id: 'l-nLbVLieLo', start: 0, end: 0, title: 'Volcano Theme', game: 'Bloons TD 5', by: 'Tim Haywood' },
     { id: '4LwsbE3tZlI', start: 0, end: 0, title: 'Crazy Dave', game: 'Plants vs. Zombies', by: 'Laura Shigihara' },
-    { id: 'NIWyZmFSep0', start: 0, end: 0, title: 'Lights, Camera, Action!', game: 'Sonic Mania', by: 'Tee Lopes' }
+    { id: 'NIWyZmFSep0', start: 0, end: 0, title: 'Lights, Camera, Action!', game: 'Sonic Mania', by: 'Tee Lopes' },
+    { id: 'vtAxGidDY7o', start: 0, end: 0, title: 'Grasswalk', game: 'Plants vs. Zombies', by: 'Laura Shigihara' },
+    { id: 'lr4vi_XAjQQ', start: 0, end: 0, title: 'Loonboon', game: 'Plants vs. Zombies', by: 'Laura Shigihara' },
+    { id: 'jvOY2RvuvGs', start: 0, end: 0, title: 'Inkwell Isle One', game: 'Cuphead', by: 'Kristofer Maddigan' },
+    { id: '2clUY-OsCpY', start: 0, end: 0, title: 'Floral Fury', game: 'Cuphead', by: 'Kristofer Maddigan' },
+    { id: 'ys4rkcMbtjY', start: 0, end: 0, title: 'Everybody Falls', game: 'Fall Guys', by: 'Jukio Kallio i Daniel Hagström' },
+    { id: 'S20YJA6CoZo', start: 0, end: 0, title: 'Overworld Day', game: 'Terraria', by: 'Scott Lloyd Shelly' },
+    { id: 'x5S_dM5N4pk', start: 0, end: 0, title: 'Valse Seine (menú)', game: 'Overcooked', by: 'Christian Marsac' },
+    { id: 'kK81m-A3qpU', start: 0, end: 0, title: 'otherside', game: 'Minecraft', by: 'Lena Raine' },
+    { id: '_C9D3w9Po9A', start: 0, end: 0, title: "Nate's House", game: 'Yo-kai Watch', by: 'Kenichiro Saigo' }
   ];
   let cur = Math.floor(Math.random() * TRACKS.length), ytErrors = 0, ytPlayedOnce = false, ytStalled = false;
   const pickNext = () => { let n; do { n = Math.floor(Math.random() * TRACKS.length); } while (n === cur && TRACKS.length > 1); return n; };
