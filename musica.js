@@ -1,4 +1,4 @@
-// ===== Música de fons: el tema principal de Balatro (LouisF), reproduït des del vídeo oficial de YouTube =====
+// ===== Música de fons: llista aleatòria (Balatro, Bloons TD 5, Plants vs. Zombies, Sonic Mania) des dels vídeos de YouTube =====
 // L'àudio no s'allotja a la web: sona dins el reproductor oficial, que es veu al panell de so (botó ♪).
 // Si YouTube no es pot carregar, torna el tema original fet amb Web Audio. El tema del concurs continua sent l'original.
 (() => {
@@ -15,8 +15,18 @@
   let ctx = null, master = null, bus = null, timer = 0, playing = false, noiseBuf = null;
 
   // ----- Reproductor oficial (YouTube IFrame API) -----
-  const YT_ID = 'OnGQeVTt4KI', YT_START = 0, YT_END = 236;   // «Balatro - Complete Original Soundtrack (Official)»: Main Theme, 0:00-3:56
-  let yt = null, ytReady = false, ytFailed = false, ytWant = false, ytLoading = false, ytVol = 0, ytFadeTimer = 0, ytLoopTimer = 0;
+  // Llista de cançons (vídeos oficials). Sonen en ordre aleatori, sense repetir la mateixa dues vegades seguides.
+  const TRACKS = [
+    { id: 'OnGQeVTt4KI', start: 0, end: 236, title: 'Main Theme', game: 'Balatro', by: 'LouisF' },            // OST oficial 0:00-3:56
+    { id: 'OnGQeVTt4KI', start: 474, end: 708, title: 'Arcana Theme', game: 'Balatro', by: 'LouisF' },        // OST oficial 7:54-11:48
+    { id: 'l-nLbVLieLo', start: 0, end: 0, title: 'Volcano Theme', game: 'Bloons TD 5', by: 'Tim Haywood' },
+    { id: '4LwsbE3tZlI', start: 0, end: 0, title: 'Crazy Dave', game: 'Plants vs. Zombies', by: 'Laura Shigihara' },
+    { id: 'NIWyZmFSep0', start: 0, end: 0, title: 'Lights, Camera, Action!', game: 'Sonic Mania', by: 'Tee Lopes' }
+  ];
+  let cur = Math.floor(Math.random() * TRACKS.length), ytErrors = 0;
+  const pickNext = () => { let n; do { n = Math.floor(Math.random() * TRACKS.length); } while (n === cur && TRACKS.length > 1); return n; };
+  let paintCredit = () => {};
+  let yt = null, ytReady = false, ytFailed = false, ytWant = false, ytLoading = false, ytVol = 0, ytFadeTimer = 0, ytLoopTimer = 0, ytCheckTimer = 0;
   const ytBox = document.createElement('div');
   ytBox.className = 'yt-box';
   ytBox.style.cssText = 'position:fixed;left:-10000px;top:0;width:216px;height:122px;z-index:241;border-radius:10px;overflow:hidden;pointer-events:none';
@@ -35,7 +45,7 @@
   }
   function ytFail() {
     if (ytFailed) return;
-    ytFailed = true; ytWant = false; clearInterval(ytLoopTimer);
+    ytFailed = true; ytWant = false; clearInterval(ytLoopTimer); clearTimeout(ytCheckTimer);
     // torna el tema original si la música havia de sonar
     if (playing && theme === 'menu' && ctx) {
       nextBar = ctx.currentTime + .1;
@@ -52,12 +62,12 @@
       prev && prev();
       try {
         yt = new YT.Player('ytMusic', {
-          width: 216, height: 122, videoId: YT_ID,
-          playerVars: { start: YT_START, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
+          width: 216, height: 122, videoId: TRACKS[cur].id,
+          playerVars: { start: TRACKS[cur].start, ...(TRACKS[cur].end ? { end: TRACKS[cur].end } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
           events: {
             onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; if (ytWant) ytOn(); },
-            onStateChange: e => { if (e.data === 0) { yt.seekTo(YT_START, true); yt.playVideo(); } },
-            onError: ytFail
+            onStateChange: e => { if (e.data === 1) ytErrors = 0; if (e.data === 0 && ytWant) nextTrack(); },
+            onError: () => { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); }   // si un vídeo no es pot reproduir, salta al següent
           }
         });
       } catch (err) { ytFail(); }
@@ -67,18 +77,40 @@
     document.head.appendChild(s);
     setTimeout(() => { if (!ytReady) ytFail(); }, 9000);     // sense connexió o bloquejat: tema original
   }
+  let lastSwitch = 0;
+  function nextTrack() {
+    if (!ytReady || ytFailed) return;
+    if (performance.now() - lastSwitch < 1500) return;   // evita saltar dues cançons de cop
+    lastSwitch = performance.now();
+    cur = pickNext();
+    const t = TRACKS[cur];
+    yt.loadVideoById(t.end ? { videoId: t.id, startSeconds: t.start, endSeconds: t.end } : { videoId: t.id, startSeconds: t.start });
+    paintCredit();
+    if (ytWant) watchStart();
+  }
+  // iPhone/iPad: Safari sovint no deixa que el vídeo de YouTube soni si no es toca dins del reproductor.
+  // Si al cap d'uns segons no s'ha engegat, passem al tema original (Web Audio), que sí funciona.
+  function watchStart() {
+    clearTimeout(ytCheckTimer);
+    ytCheckTimer = setTimeout(() => {
+      if (!ytWant || ytFailed) return;
+      let st; try { st = yt.getPlayerState(); } catch (e) {}
+      if (st !== 1 && st !== 3) ytFail();       // 1 = sonant, 3 = carregant
+    }, 4500);
+  }
   function ytOn() {
     if (ytFailed) return;
     ytWant = true; ytLoad();
     if (!ytReady) return;
     yt.playVideo(); ytFadeTo(ytTarget(), 2500);
+    watchStart();
     clearInterval(ytLoopTimer);
-    ytLoopTimer = setInterval(() => {          // en bucle només el tema principal (no la resta de la banda sonora)
-      try { if (yt.getCurrentTime() >= YT_END) { yt.seekTo(YT_START, true); } } catch (e) {}
+    ytLoopTimer = setInterval(() => {          // quan acaba el tros de la cançó (dins la banda sonora sencera), passa a una altra
+      try { const t = TRACKS[cur]; if (t.end && yt.getCurrentTime() >= t.end) nextTrack(); } catch (e) {}
     }, 250);
   }
   function ytOff(ms = 600) {
-    ytWant = false; clearInterval(ytLoopTimer);
+    ytWant = false; clearInterval(ytLoopTimer); clearTimeout(ytCheckTimer);
     if (!ytReady) return;
     ytFadeTo(0, ms, () => { if (!ytWant) yt.pauseVideo(); });
   }
@@ -286,9 +318,16 @@
   if (quizSection && 'IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => setTheme(entry.isIntersecting ? 'quiz' : 'menu'), { rootMargin: '-35% 0px -35% 0px', threshold: 0 }).observe(quizSection);
   }
-  function start() {
+  // Desbloqueja l'àudio a iOS: s'ha de fer DINS del toc de l'usuari (no després d'un setTimeout)
+  function unlock() {
+    // Safari 16.4+: que la música soni encara que l'iPhone estigui en mode silenci
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     if (!ctx) build();
-    ctx.resume();
+    if (ctx.state !== 'running') ctx.resume();
+    try { const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0); } catch (e) {}
+  }
+  function start() {
+    unlock();
     if (playing) return;
     playing = true;
     nextBar = ctx.currentTime + .1;
@@ -324,7 +363,7 @@
     <p class="sound-title">Àudio</p>
     <button class="sound-toggle" id="musicToggle" type="button" aria-pressed="true"><span class="sound-toggle-dot" aria-hidden="true"></span><span class="sound-toggle-text">Desactiva la música</span></button>
     <div class="yt-slot" style="width:216px;height:122px;margin:0 0 6px;border-radius:10px;background:#26354a"></div>
-    <p class="yt-credit" style="margin:0 0 6px;font-size:.74rem;font-weight:800;line-height:1.3;color:#3f5753">Ara sona: «Main Theme» de <i>Balatro</i> · LouisF</p>
+    <p class="yt-credit" style="margin:0 0 6px;font-size:.74rem;font-weight:800;line-height:1.3;color:#3f5753"></p>
     <label class="sound-row"><span>Música</span><input type="range" id="musicVolume" min="0" max="100" step="1"></label>
     <label class="sound-row"><span>Efectes</span><input type="range" id="fxVolume" min="0" max="100" step="1"></label>`;
   document.body.appendChild(panel);
@@ -357,6 +396,12 @@
     const r = slot.getBoundingClientRect();
     ytBox.style.left = r.left + 'px'; ytBox.style.top = r.top + 'px';
   };
+  paintCredit = () => {
+    if (ytFailed) return;
+    const t = TRACKS[cur];
+    credit.innerHTML = `Ara sona: «${t.title}» de <i>${t.game}</i> · ${t.by}`;
+  };
+  paintCredit();
   const hidePlayer = () => { ytBox.style.left = '-10000px'; };
   paintNow = () => { if (!panel.hidden) showPlayer(); };
   const open = () => { panel.hidden = false; place(); requestAnimationFrame(() => { panel.classList.add('is-open'); setTimeout(showPlayer, 210); }); btn.setAttribute('aria-expanded', 'true'); };
@@ -380,10 +425,13 @@
     window.removeEventListener('pointerdown', first, true);
     window.removeEventListener('keydown', first, true);
     ytLoad();
+    if (wanted && volume > 0) unlock();
     if (wanted && volume > 0) setTimeout(start, e.target.closest && e.target.closest('#onboardingGlass') ? 1600 : 0);
   };
   window.addEventListener('pointerdown', first, true);
   window.addEventListener('keydown', first, true);
+  // iOS pot tornar a aturar l'àudio (trucada, canvi d'app...): cada toc el reprèn si la música ha de sonar
+  window.addEventListener('pointerdown', () => { if (playing && ctx && ctx.state !== 'running') ctx.resume(); }, true);
 
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
