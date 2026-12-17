@@ -74,8 +74,8 @@
           width: 216, height: 122, videoId: TRACKS[cur].id,
           playerVars: { start: TRACKS[cur].start, ...(TRACKS[cur].end ? { end: TRACKS[cur].end } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
           events: {
-            onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; if (ytWant) ytOn(); },
-            onStateChange: e => { if (e.data === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } if (e.data === 0 && ytWant) nextTrack(); },
+            onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; gate(); if (ytWant) ytOn(); },
+            onStateChange: e => { if (e.data === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } else if (e.data !== 2) gate(); if (e.data === 0 && ytWant) nextTrack(); },
             onError: () => { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); }   // si un vídeo no es pot reproduir, salta al següent
           }
         });
@@ -87,23 +87,32 @@
     setTimeout(() => { if (!ytReady) ytFail(); }, 9000);     // sense connexió o bloquejat: tema original
   }
   // Anuncis: mentre YouTube posa un anunci, el temps de la cançó no avança (o el vídeo que sona no és el nostre).
-  // Si passa una estona sense que la cançó avanci, saltem a la següent, i així fins que una soni sense anunci.
-  let adLastT = -1, adStuckSince = 0, adSkips = 0, curPlayed = false;
+  // Per no sentir-ne ni un segon, el reproductor sempre arrenca en silenci i només s'obre el so quan es comprova
+  // que la cançó avança de veritat. Si es queda quieta (anunci), es torna a silenciar i se salta a la següent.
+  let adLastT = -1, adStuckSince = 0, adSkips = 0, curPlayed = false, gated = true;
   const history = [];                          // cançons que han sonat, per tornar enrere
   const adReset = () => { adLastT = -1; adStuckSince = performance.now(); };
+  const gate = () => { gated = true; try { yt.mute(); } catch (e) {} };
+  const ungate = () => {
+    if (!gated) return;
+    gated = false;
+    try { clearInterval(ytFadeTimer); ytVol = 0; yt.setVolume(0); yt.unMute(); } catch (e) {}
+    ytFadeTo(ytTarget(), 900);
+  };
   function adCheck() {
     if (!ytWant || !ytReady || ytFailed) return;
     let st, t, vid;
     try { st = yt.getPlayerState(); t = yt.getCurrentTime(); vid = (yt.getVideoData() || {}).video_id; } catch (e) { return; }
     const now = performance.now();
-    if (st === 0) { adReset(); return; }                        // ha acabat: ja ho porta onStateChange
+    if (st === 0) { gate(); adReset(); return; }                // ha acabat: ja ho porta onStateChange
     const ours = !vid || vid === TRACKS[cur].id;
-    if (ours && st === 1 && t > adLastT + 0.05 && adLastT >= 0) { // la cançó avança: tot bé
-      adLastT = t; adStuckSince = now; adSkips = 0; curPlayed = true; return;
+    if (ours && st === 1 && adLastT >= 0 && t > adLastT + 0.05) { // la cançó avança: obrim el so
+      adLastT = t; adStuckSince = now; adSkips = 0; curPlayed = true; ungate(); return;
     }
+    if (!ours || (st === 1 && now - adStuckSince > 600)) gate();  // un altre vídeo, o "sonant" però quiet: silenci
     if (adLastT < 0 || t > adLastT) adLastT = t;
-    // sonant però sense avançar (anunci) → 3 s; carregant, aturat o un altre vídeo → 7 s
-    const limit = (st === 1 || !ours) ? 3000 : 7000;
+    // sonant però sense avançar (anunci) o un altre vídeo → 1,5 s; carregant o aturat → 6 s
+    const limit = (st === 1 || !ours) ? 1500 : 6000;
     if (now - adStuckSince > limit) {
       if (++adSkips > TRACKS.length * 2) { ytFail(); return; }   // si totes tenen anunci, tema original
       lastSwitch = 0; nextTrack(); adReset();
@@ -126,6 +135,7 @@
   }
   function loadTrack(i) {
     cur = i; curPlayed = false; lastSwitch = performance.now();
+    gate();                                    // cada cançó nova arrenca en silenci fins que es veu que avança
     const t = TRACKS[cur];
     yt.loadVideoById(t.end ? { videoId: t.id, startSeconds: t.start, endSeconds: t.end } : { videoId: t.id, startSeconds: t.start });
     paintCredit(); adReset();
@@ -150,7 +160,7 @@
     if (ytFailed) return;
     ytWant = true; ytLoad();
     if (!ytReady) return;
-    yt.playVideo(); ytFadeTo(ytTarget(), 2500);
+    gate(); yt.playVideo();
     watchStart();
     clearInterval(ytLoopTimer);
     adReset();
