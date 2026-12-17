@@ -23,7 +23,7 @@
     { id: '4LwsbE3tZlI', start: 0, end: 0, title: 'Crazy Dave', game: 'Plants vs. Zombies', by: 'Laura Shigihara' },
     { id: 'NIWyZmFSep0', start: 0, end: 0, title: 'Lights, Camera, Action!', game: 'Sonic Mania', by: 'Tee Lopes' }
   ];
-  let cur = Math.floor(Math.random() * TRACKS.length), ytErrors = 0;
+  let cur = Math.floor(Math.random() * TRACKS.length), ytErrors = 0, ytPlayedOnce = false, ytStalled = false;
   const pickNext = () => { let n; do { n = Math.floor(Math.random() * TRACKS.length); } while (n === cur && TRACKS.length > 1); return n; };
   let paintCredit = () => {};
   let yt = null, ytReady = false, ytFailed = false, ytWant = false, ytLoading = false, ytVol = 0, ytFadeTimer = 0, ytLoopTimer = 0, ytCheckTimer = 0;
@@ -66,7 +66,7 @@
           playerVars: { start: TRACKS[cur].start, ...(TRACKS[cur].end ? { end: TRACKS[cur].end } : {}), controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, iv_load_policy: 3, fs: 0 },
           events: {
             onReady: () => { ytReady = true; yt.setVolume(0); ytVol = 0; if (ytWant) ytOn(); },
-            onStateChange: e => { if (e.data === 1) ytErrors = 0; if (e.data === 0 && ytWant) nextTrack(); },
+            onStateChange: e => { if (e.data === 1) { ytErrors = 0; ytPlayedOnce = true; ytStalled = false; } if (e.data === 0 && ytWant) nextTrack(); },
             onError: () => { if (++ytErrors >= TRACKS.length) ytFail(); else nextTrack(); }   // si un vídeo no es pot reproduir, salta al següent
           }
         });
@@ -92,10 +92,15 @@
   // Si al cap d'uns segons no s'ha engegat, passem al tema original (Web Audio), que sí funciona.
   function watchStart() {
     clearTimeout(ytCheckTimer);
+    if (document.hidden) return;                 // amb la pestanya amagada no es comprova res
     ytCheckTimer = setTimeout(() => {
-      if (!ytWant || ytFailed) return;
+      if (!ytWant || ytFailed || document.hidden) return;
       let st; try { st = yt.getPlayerState(); } catch (e) {}
-      if (st !== 1 && st !== 3) ytFail();       // 1 = sonant, 3 = carregant
+      if (st === 1 || st === 3) return;          // 1 = sonant, 3 = carregant
+      // Si mai no ha arrencat (iPhone), tema original. Si ja havia sonat abans, no el canviem:
+      // es torna a intentar i, si cal, amb el pròxim toc a la pàgina.
+      if (!ytPlayedOnce) ytFail();
+      else { ytStalled = true; try { yt.playVideo(); } catch (e) {} }
     }, 4500);
   }
   function ytOn() {
@@ -431,12 +436,26 @@
   window.addEventListener('pointerdown', first, true);
   window.addEventListener('keydown', first, true);
   // iOS pot tornar a aturar l'àudio (trucada, canvi d'app...): cada toc el reprèn si la música ha de sonar
-  window.addEventListener('pointerdown', () => { if (playing && ctx && ctx.state !== 'running') ctx.resume(); }, true);
+  window.addEventListener('pointerdown', () => {
+    if (playing && ctx && ctx.state !== 'running') ctx.resume();
+    if (playing && ytStalled && ytWant && ytReady && !ytFailed) { try { yt.playVideo(); } catch (e) {} watchStart(); }
+  }, true);
 
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) { ctx.suspend(); if (ytReady && !useSynth()) yt.pauseVideo(); }
-    else if (playing) { ctx.resume(); if (!useSynth()) ytOn(); }
+    if (document.hidden) { clearTimeout(ytCheckTimer); ctx.suspend(); if (ytReady && !useSynth()) yt.pauseVideo(); }
+    else if (playing) {
+      ctx.resume();
+      if (!useSynth()) {
+        ytOn();
+        // en tornar a la pestanya, YouTube de vegades no reprèn al primer intent: ho tornem a provar
+        [800, 2000].forEach(ms => setTimeout(() => {
+          if (!playing || !ytWant || !ytReady || ytFailed || document.hidden) return;
+          let st; try { st = yt.getPlayerState(); } catch (e) {}
+          if (st !== 1 && st !== 3) try { yt.playVideo(); } catch (e) {}
+        }, ms));
+      }
+    }
   });
   paint();
 })();
